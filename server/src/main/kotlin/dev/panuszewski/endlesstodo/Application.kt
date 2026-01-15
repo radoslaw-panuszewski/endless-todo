@@ -1,4 +1,4 @@
-package dev.panuszewski.endless_todo
+package dev.panuszewski.endlesstodo
 
 import io.ktor.server.application.*
 import io.ktor.server.engine.*

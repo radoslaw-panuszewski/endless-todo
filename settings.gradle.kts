@@ -1,4 +1,4 @@
-rootProject.name = "endless_todo"
+rootProject.name = "endless-todo"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {

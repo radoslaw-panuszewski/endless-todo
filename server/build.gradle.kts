@@ -4,10 +4,10 @@ plugins {
     application
 }
 
-group = "dev.panuszewski.endless_todo"
+group = "dev.panuszewski.endlesstodo"
 version = "1.0.0"
 application {
-    mainClass.set("dev.panuszewski.endless_todo.ApplicationKt")
+    mainClass.set("dev.panuszewski.endlesstodo.ApplicationKt")
     
     val isDevelopment: Boolean = project.ext.has("development")
     applicationDefaultJvmArgs = listOf("-Dio.ktor.development=$isDevelopment")

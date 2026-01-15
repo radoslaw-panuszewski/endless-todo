@@ -1,4 +1,4 @@
-package dev.panuszewski.endless_todo
+package dev.panuszewski.endlesstodo
 
 import platform.UIKit.UIDevice
 

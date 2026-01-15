@@ -45,11 +45,11 @@ kotlin {
 
 compose.desktop {
     application {
-        mainClass = "dev.panuszewski.endless_todo.MainKt"
+        mainClass = "dev.panuszewski.endlesstodo.MainKt"
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "dev.panuszewski.endless_todo"
+            packageName = "dev.panuszewski.endlesstodo"
             packageVersion = "1.0.0"
         }
     }

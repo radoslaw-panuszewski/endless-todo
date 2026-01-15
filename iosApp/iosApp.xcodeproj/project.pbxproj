@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		D0F30F8322FBF4370C808D13 /* endless_todo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = endless_todo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D0F30F8322FBF4370C808D13 /* endless-todo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = endless-todo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -59,7 +59,7 @@
 		B26C2F8704F1724FF950DA54 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				D0F30F8322FBF4370C808D13 /* endless_todo.app */,
+				D0F30F8322FBF4370C808D13 /* endless-todo.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -87,7 +87,7 @@
 			packageProductDependencies = (
 			);
 			productName = iosApp;
-			productReference = D0F30F8322FBF4370C808D13 /* endless_todo.app */;
+			productReference = D0F30F8322FBF4370C808D13 /* endless-todo.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */

@@ -1,9 +1,9 @@
-package dev.panuszewski.endless_todo
+package dev.panuszewski.endlesstodo
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class SharedCommonTest {
+class ComposeAppCommonTest {
 
     @Test
     fun example() {

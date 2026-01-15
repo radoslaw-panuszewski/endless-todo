@@ -1,4 +1,4 @@
-package dev.panuszewski.endless_todo
+package dev.panuszewski.endlesstodo
 
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
