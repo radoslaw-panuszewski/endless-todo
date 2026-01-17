@@ -1,0 +1,298 @@
+# Research: Daily Todo List
+
+**Feature**: 001-daily-todo-list  
+**Date**: 2026-01-17
+
+## 1. Local Storage Solution
+
+### Decision: SQLDelight 2.2.1
+
+### Rationale
+- **Type-safe SQL**: Compile-time verification, generated Kotlin APIs
+- **Full KMP support**: Native driver for iOS, JDBC driver for Desktop (JVM)
+- **Minimal footprint**: 2 small dependencies (runtime + driver)
+- **Migration support**: Built-in for schema evolution
+- **Relational queries**: Efficient filtering by date range, sorting
+- **Active maintenance**: 6.7k+ GitHub stars, backed by Square/Cash App
+- **Constitution VI compliant**: Justified by structured data needs
+
+### Alternatives Considered
+
+| Option | Verdict | Reason |
+|--------|---------|--------|
+| Multiplatform Settings 1.3.0 | Rejected | Key-value only; no query capability; must load entire list to filter |
+| Realm Kotlin SDK | Rejected | Deprecated Sept 2024; no pure JVM/Desktop support |
+| File-based JSON | Rejected | No concurrent access protection; no queries; manual file I/O |
+| DataStore wrapper | Rejected | Same limitations as Settings with more complexity |
+
+### Dependencies Required
+
+```kotlin
+// build.gradle.kts (project level)
+plugins {
+    id("app.cash.sqldelight") version "2.2.1"
+}
+
+// composeApp/build.gradle.kts
+commonMain.dependencies {
+    implementation("app.cash.sqldelight:runtime:2.2.1")
+    implementation("app.cash.sqldelight:coroutines-extensions:2.2.1")
+}
+iosMain.dependencies {
+    implementation("app.cash.sqldelight:native-driver:2.2.1")
+}
+jvmMain.dependencies {
+    implementation("app.cash.sqldelight:sqlite-driver:2.2.1")
+}
+```
+
+---
+
+## 2. Animation Strategy
+
+### Decision: Built-in Compose Animation APIs
+
+No external animation libraries required. Compose Multiplatform 1.10.0 provides all necessary APIs.
+
+### Animation Mapping
+
+| Animation | API | Spec |
+|-----------|-----|------|
+| Checkbox tick drawing | `animateFloatAsState` + Canvas Path | Spring(MediumBouncy, StiffnessLow) |
+| Task falling to bottom | `animateItemPlacement` on LazyColumn | Spring(LowBouncy, StiffnessLow) |
+| "+" → "X" rotation | `animateFloatAsState` + `graphicsLayer` | Spring(MediumBouncy, StiffnessMedium) |
+| Text input expand/collapse | `AnimatedVisibility` + expandVertically | Spring(LowBouncy) enter, faster exit |
+| Day suggestions expand | `AnimatedVisibility` + expandHorizontally | Spring(LowBouncy) + staggered fade |
+| Item reordering | `animateItemPlacement` | Spring(MediumBouncy, StiffnessLow) |
+| Color transitions | `animateColorAsState` | tween(200-300ms) |
+| Opacity changes | `animateFloatAsState` | tween(150-200ms) |
+
+### 60fps Performance Best Practices
+
+1. **Use `graphicsLayer` for transforms** - GPU-accelerated, no recomposition
+   ```kotlin
+   // GOOD
+   Modifier.graphicsLayer { rotationZ = rotation; alpha = alpha }
+   // BAD
+   Modifier.rotate(rotation).alpha(alpha)
+   ```
+
+2. **Stable keys for LazyColumn** - Required for `animateItemPlacement`
+   ```kotlin
+   items(tasks, key = { it.id }) { task -> ... }
+   ```
+
+3. **Use `derivedStateOf`** - Reduce recompositions
+   ```kotlin
+   val sortedTasks by remember(tasks) {
+       derivedStateOf { tasks.sortedBy { it.isCompleted } }
+   }
+   ```
+
+4. **Spring vs Tween selection**:
+   - Spring: Checkbox tick, movement, expand (organic feel)
+   - Tween: Color, opacity (predictable timing)
+
+### Satisfying Checkbox Animation Pattern
+
+```kotlin
+val checkProgress by animateFloatAsState(
+    targetValue = if (checked) 1f else 0f,
+    animationSpec = spring(
+        dampingRatio = Spring.DampingRatioMediumBouncy,  // Satisfying bounce
+        stiffness = Spring.StiffnessLow                   // Visible movement
+    )
+)
+```
+
+Draw checkmark path progressively in Canvas, with two-segment animation (short leg then long leg).
+
+---
+
+## 3. DDD Architecture
+
+### Decision: Lightweight DDD with Clean Architecture
+
+Three layers with clear dependency direction: UI → Application → Domain ← Infrastructure
+
+### Package Structure
+
+```
+composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/
+├── domain/                          # Pure Kotlin, no framework deps
+│   ├── model/
+│   │   ├── TodoItem.kt              # Entity
+│   │   ├── TodoItemId.kt            # Value object (inline class)
+│   │   └── DateRange.kt             # Value object
+│   ├── repository/
+│   │   └── TodoRepository.kt        # Interface (port)
+│   └── service/
+│       └── TodoSectionFactory.kt    # Groups items into sections
+│
+├── application/                     # Use cases, orchestration
+│   └── usecase/
+│       ├── AddTodoUseCase.kt
+│       ├── CompleteTodoUseCase.kt
+│       └── GetTodoSectionsUseCase.kt
+│
+├── infrastructure/                  # External concerns
+│   └── persistence/
+│       ├── SqlDelightTodoRepository.kt  # Repository impl
+│       └── InMemoryTodoRepository.kt    # For tests/previews
+│
+└── ui/                              # Presentation
+    ├── viewmodel/
+    │   └── TodoListViewModel.kt
+    ├── screen/
+    │   └── TodoListScreen.kt
+    └── component/
+        ├── AnimatedCheckbox.kt
+        ├── TodoItemRow.kt
+        ├── TodoSectionHeader.kt
+        ├── InlineTaskInput.kt
+        └── DaySuggestionPicker.kt
+```
+
+### Entity Design
+
+```kotlin
+// TodoItem - Entity with identity
+data class TodoItem(
+    val id: TodoItemId = TodoItemId(),
+    val title: String,
+    val isCompleted: Boolean = false,
+    val dateRange: DateRange,
+    val createdAt: Instant = Clock.System.now()
+) {
+    init { require(title.isNotBlank()) { "Title cannot be blank" } }
+    
+    fun complete(): TodoItem = copy(isCompleted = true)
+    fun uncomplete(): TodoItem = copy(isCompleted = false)
+}
+
+// DateRange - Value Object
+data class DateRange(
+    val start: LocalDate,
+    val endInclusive: LocalDate
+) {
+    val isSingleDay: Boolean get() = start == endInclusive
+    fun contains(date: LocalDate): Boolean = date in start..endInclusive
+}
+
+// TodoSection - Read model (NOT persisted)
+data class TodoSection(
+    val dateRange: DateRange,
+    val displayName: String,  // "Today", "Weekend", etc.
+    val items: List<TodoItem>
+)
+```
+
+### Dependency Injection Without Framework
+
+Manual constructor injection with composition root:
+
+```kotlin
+class AppDependencies(private val database: AppDatabase) {
+    val todoRepository: TodoRepository by lazy { SqlDelightTodoRepository(database) }
+    val sectionFactory by lazy { TodoSectionFactory() }
+    
+    val addTodoUseCase by lazy { AddTodoUseCase(todoRepository) }
+    val completeTodoUseCase by lazy { CompleteTodoUseCase(todoRepository) }
+    val getTodoSectionsUseCase by lazy { GetTodoSectionsUseCase(todoRepository, sectionFactory) }
+    
+    fun todoListViewModel() = TodoListViewModel(
+        getTodoSections = getTodoSectionsUseCase,
+        addTodo = addTodoUseCase,
+        completeTodo = completeTodoUseCase
+    )
+}
+```
+
+### Testing Strategy
+
+1. **Fake Repository** (not mock):
+   ```kotlin
+   class FakeTodoRepository : TodoRepository {
+       private val items = MutableStateFlow<Map<TodoItemId, TodoItem>>(emptyMap())
+       // ... implement interface methods using in-memory map
+   }
+   ```
+
+2. **Test through ViewModel** (entrypoint):
+   ```kotlin
+   @Test
+   fun `completing todo marks it as completed`() = runTest {
+       val todo = TodoItem(title = "Test", dateRange = DateRange.singleDay(today))
+       repository.givenTodos(todo)
+       val viewModel = createViewModel()
+       
+       viewModel.onToggleComplete(todo.id)
+       advanceUntilIdle()
+       
+       val item = viewModel.uiState.value.sections.flatMap { it.items }.find { it.id == todo.id }
+       assertTrue(item?.isCompleted == true)
+   }
+   ```
+
+3. **Assert observable behavior** - UI state, not internal state
+
+### Patterns Used vs Skipped
+
+| Pattern | Use? | Reason |
+|---------|------|--------|
+| Entity | ✅ | `TodoItem` has identity and lifecycle |
+| Value Object | ✅ | `DateRange`, `TodoItemId` |
+| Repository Interface | ✅ | Enables testing with fakes |
+| Domain Service | ✅ | `TodoSectionFactory` for grouping |
+| Use Cases | ✅ | Orchestrate domain operations |
+| Aggregate Root | ❌ | No complex invariants |
+| Domain Events | ❌ | No event sourcing needed |
+| CQRS | ❌ | Single data model sufficient |
+
+---
+
+## 4. Date/Time Handling
+
+### Decision: kotlinx-datetime
+
+Already idiomatic for KMP. Provides:
+- `LocalDate` for day-based operations
+- `Instant` for timestamps
+- `Clock` interface for testability
+- `TimeZone` for local date calculations
+
+### Human-Friendly Date Labels
+
+Implementation in `TodoSectionFactory` (domain service):
+
+| Condition | Display Name |
+|-----------|--------------|
+| Today | "Today" |
+| Tomorrow | "Tomorrow" |
+| Day after tomorrow | "The day after tomorrow" |
+| Yesterday | "Yesterday" |
+| Day before yesterday | "The day before yesterday" |
+| 3-7 days future | Weekday name ("Wednesday") |
+| 3-7 days past | "Last [weekday]" |
+| Weekend range | "Weekend" |
+| Beyond a week | "Month, Dayth" (e.g., "January, 25th") |
+| Different year | Include year (e.g., "January, 1st, 2027") |
+
+---
+
+## 5. Summary
+
+All NEEDS CLARIFICATION items resolved:
+
+| Item | Resolution |
+|------|------------|
+| Storage library | SQLDelight 2.2.1 |
+| Animation approach | Built-in Compose APIs |
+| Architecture | DDD with Clean Architecture (3 layers) |
+| Testing framework | kotlin-test with fake implementations |
+| Date handling | kotlinx-datetime |
+
+Constitution compliance verified:
+- **VI. Minimal Dependencies**: SQLDelight justified for structured data; no other new deps
+- **VII. Latest Dependencies**: All latest stable versions
+- **VIII. Delightful UI**: Spring animations for satisfying feel, 60fps patterns documented
