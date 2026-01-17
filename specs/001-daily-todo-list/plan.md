@@ -65,70 +65,58 @@ composeApp/
 ├── src/
 │   ├── commonMain/kotlin/dev/panuszewski/endlesstodo/
 │   │   ├── App.kt                          # Entry point, existing
-│   │   ├── domain/                         # Domain layer (DDD)
-│   │   │   ├── model/
-│   │   │   │   ├── TodoSection.kt          # Aggregate Root - owns items
-│   │   │   │   ├── TodoSectionId.kt        # Value object (inline class)
-│   │   │   │   ├── TodoSectionType.kt      # Enum: DATE_BASED, CUSTOM
-│   │   │   │   ├── TodoItem.kt             # Entity within aggregate
-│   │   │   │   ├── TodoItemId.kt           # Value object (inline class)
-│   │   │   │   └── DateRange.kt            # Value object
-│   │   │   ├── service/
-│   │   │   │   └── DateLabelService.kt     # Human-friendly date formatting
-│   │   │   └── repository/
-│   │   │       └── TodoSectionRepository.kt # Repository for aggregate root
-│   │   ├── application/                    # Application layer
-│   │   │   └── usecase/
-│   │   │       ├── AddItemToSectionUseCase.kt
-│   │   │       ├── CompleteItemUseCase.kt
-│   │   │       ├── CreateSectionUseCase.kt
-│   │   │       ├── CreateCustomSectionUseCase.kt
-│   │   │       ├── MoveSectionUseCase.kt
-│   │   │       ├── RenameSectionUseCase.kt
-│   │   │       ├── DeleteSectionUseCase.kt
-│   │   │       ├── MoveItemBetweenSectionsUseCase.kt
-│   │   │       └── GetAllSectionsUseCase.kt
+│   │   ├── domain/                         # Domain layer (DDD) - flat structure
+│   │   │   ├── TodoSection.kt              # Aggregate Root - owns items
+│   │   │   ├── TodoSectionId.kt            # Value object (inline class)
+│   │   │   ├── TodoSectionType.kt          # Enum: DATE_BASED, CUSTOM
+│   │   │   ├── TodoItem.kt                 # Entity within aggregate
+│   │   │   ├── TodoItemId.kt               # Value object (inline class)
+│   │   │   ├── DateRange.kt                # Value object
+│   │   │   ├── DateLabelService.kt         # Human-friendly date formatting
+│   │   │   └── TodoSectionRepository.kt    # Repository interface for aggregate root
+│   │   ├── application/                    # Application layer - flat structure
+│   │   │   ├── AddItemToSectionUseCase.kt
+│   │   │   ├── CompleteItemUseCase.kt
+│   │   │   ├── CreateSectionUseCase.kt
+│   │   │   ├── CreateCustomSectionUseCase.kt
+│   │   │   ├── MoveSectionUseCase.kt
+│   │   │   ├── RenameSectionUseCase.kt
+│   │   │   ├── DeleteSectionUseCase.kt
+│   │   │   ├── MoveItemBetweenSectionsUseCase.kt
+│   │   │   └── GetAllSectionsUseCase.kt
 │   │   ├── infrastructure/                 # Infrastructure layer
-│   │   │   ├── persistence/
-│   │   │   │   ├── SqlDelightTodoSectionRepository.kt
-│   │   │   │   └── InMemoryTodoSectionRepository.kt
-│   │   │   └── platform/
-│   │   │       └── HapticFeedback.kt       # expect/actual for haptic feedback
+│   │   │   ├── SqlDelightTodoSectionRepository.kt
+│   │   │   ├── InMemoryTodoSectionRepository.kt
+│   │   │   └── HapticFeedback.kt           # expect/actual for haptic feedback
 │   │   └── ui/                             # Presentation layer
-│   │       ├── components/
-│   │       │   ├── TodoItemRow.kt          # Single todo item with checkbox
-│   │       │   ├── TodoSectionHeader.kt    # Section header with "+" button
-│   │       │   ├── DraggableSectionHeader.kt # Section header with long-press drag
-│   │       │   ├── InlineTaskInput.kt      # Expandable task input field
-│   │       │   ├── InlineSectionNameInput.kt # Input for custom section name
-│   │       │   ├── DaySuggestionPicker.kt  # Horizontal day/custom suggestion list
-│   │       │   ├── AnimatedCheckbox.kt     # Satisfying checkbox animation
-│   │       │   └── ToastMessage.kt         # Brief popup message component
-│   │       ├── screen/
-│   │       │   └── TodoListScreen.kt       # Main scrollable list screen
-│   │       └── viewmodel/
-│   │           └── TodoListViewModel.kt    # UI state management
+│   │       ├── TodoItemRow.kt              # Single todo item with checkbox
+│   │       ├── TodoSectionHeader.kt        # Section header with "+" button
+│   │       ├── DraggableSectionHeader.kt   # Section header with long-press drag
+│   │       ├── InlineTaskInput.kt          # Expandable task input field
+│   │       ├── InlineSectionNameInput.kt   # Input for custom section name
+│   │       ├── DaySuggestionPicker.kt      # Horizontal day/custom suggestion list
+│   │       ├── AnimatedCheckbox.kt         # Satisfying checkbox animation
+│   │       ├── ToastMessage.kt             # Brief popup message component
+│   │       ├── TodoListScreen.kt           # Main scrollable list screen
+│   │       └── TodoListViewModel.kt        # UI state management
 │   ├── androidMain/kotlin/dev/panuszewski/endlesstodo/
-│   │   └── platform/
-│   │       └── HapticFeedback.android.kt   # Android haptic implementation
+│   │   └── HapticFeedback.android.kt       # Android haptic implementation
 │   ├── iosMain/kotlin/dev/panuszewski/endlesstodo/
 │   │   ├── MainViewController.kt           # iOS entry, existing
-│   │   └── platform/
-│   │       └── HapticFeedback.ios.kt       # iOS haptic implementation
+│   │   └── HapticFeedback.ios.kt           # iOS haptic implementation
 │   ├── jvmMain/kotlin/dev/panuszewski/endlesstodo/
 │   │   ├── main.kt                         # Desktop entry, existing
-│   │   └── platform/
-│   │       └── HapticFeedback.jvm.kt       # Desktop no-op implementation
+│   │   └── HapticFeedback.jvm.kt           # Desktop no-op implementation
 │   └── commonTest/kotlin/dev/panuszewski/endlesstodo/
 │       ├── TodoListFeatureTest.kt          # Behavioral tests via entrypoints
 │       └── CustomSectionFeatureTest.kt     # Custom section tests
 ```
 
-**Structure Decision**: Using existing Kotlin Compose Multiplatform structure with DDD layering:
-- **domain/**: Pure Kotlin, no framework dependencies. TodoSection is the aggregate root owning TodoItems.
-- **application/**: Use cases orchestrating aggregate operations (including MoveSectionUseCase for drag-and-drop)
-- **infrastructure/**: Implements domain interfaces with concrete storage solutions + platform-specific haptic feedback
-- **ui/**: Compose components (including DraggableSectionHeader), screens, and ViewModels
+**Structure Decision**: Using existing Kotlin Compose Multiplatform structure with DDD layering (flat packages):
+- **domain/**: Pure Kotlin, no framework dependencies. All domain classes in one package (models, services, repository interface).
+- **application/**: Use cases orchestrating aggregate operations directly in package (no nested usecase/).
+- **infrastructure/**: Implements domain interfaces with concrete storage solutions + platform-specific haptic feedback.
+- **ui/**: Compose components, screens, and ViewModels all in one package.
 
 ## Complexity Tracking
 

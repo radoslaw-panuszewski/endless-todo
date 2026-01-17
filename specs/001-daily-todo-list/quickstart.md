@@ -120,63 +120,50 @@ DELETE FROM TodoItemEntity WHERE id = ?;
 
 ```
 composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/
-├── domain/
-│   ├── model/
-│   │   ├── TodoSection.kt           # Aggregate Root
-│   │   ├── TodoSectionId.kt
-│   │   ├── TodoSectionType.kt
-│   │   ├── TodoItem.kt              # Entity within aggregate
-│   │   ├── TodoItemId.kt
-│   │   └── DateRange.kt
-│   ├── repository/
-│   │   └── TodoSectionRepository.kt # Repository for aggregate root only
-│   └── service/
-│       └── DateLabelService.kt
-├── application/
-│   └── usecase/
-│       ├── AddItemToSectionUseCase.kt
-│       ├── CompleteItemUseCase.kt
-│       ├── CreateSectionUseCase.kt
-│       ├── CreateCustomSectionUseCase.kt
-│       ├── MoveSectionUseCase.kt
-│       ├── RenameSectionUseCase.kt
-│       ├── DeleteSectionUseCase.kt
-│       ├── MoveItemBetweenSectionsUseCase.kt
-│       └── GetAllSectionsUseCase.kt
-├── infrastructure/
-│   ├── persistence/
-│   │   ├── SqlDelightTodoSectionRepository.kt
-│   │   └── InMemoryTodoSectionRepository.kt
-│   ├── platform/
-│   │   └── HapticFeedback.kt        # expect declaration
-│   └── di/
-│       └── AppDependencies.kt
-└── ui/
-    ├── viewmodel/
-    │   └── TodoListViewModel.kt
-    ├── screen/
-    │   └── TodoListScreen.kt
-    └── component/
-        ├── AnimatedCheckbox.kt
-        ├── TodoItemRow.kt
-        ├── TodoSectionHeader.kt
-        ├── DraggableSectionHeader.kt # Long-press drag-and-drop
-        ├── InlineTaskInput.kt
-        ├── InlineSectionNameInput.kt # Custom section name input
-        ├── DaySuggestionPicker.kt
-        └── ToastMessage.kt           # Brief popup for "can't move" message
+├── domain/                              # Flat - all domain classes directly
+│   ├── TodoSection.kt                   # Aggregate Root
+│   ├── TodoSectionId.kt
+│   ├── TodoSectionType.kt
+│   ├── TodoItem.kt                      # Entity within aggregate
+│   ├── TodoItemId.kt
+│   ├── DateRange.kt
+│   ├── DateLabelService.kt
+│   └── TodoSectionRepository.kt         # Repository interface
+├── application/                         # Flat - all use cases directly
+│   ├── AddItemToSectionUseCase.kt
+│   ├── CompleteItemUseCase.kt
+│   ├── CreateSectionUseCase.kt
+│   ├── CreateCustomSectionUseCase.kt
+│   ├── MoveSectionUseCase.kt
+│   ├── RenameSectionUseCase.kt
+│   ├── DeleteSectionUseCase.kt
+│   ├── MoveItemBetweenSectionsUseCase.kt
+│   ├── GetAllSectionsUseCase.kt
+│   └── AppDependencies.kt
+├── infrastructure/                      # Flat
+│   ├── SqlDelightTodoSectionRepository.kt
+│   ├── InMemoryTodoSectionRepository.kt
+│   └── HapticFeedback.kt                # expect declaration
+└── ui/                                  # Flat
+    ├── TodoListScreen.kt
+    ├── TodoListViewModel.kt
+    ├── AnimatedCheckbox.kt
+    ├── TodoItemRow.kt
+    ├── TodoSectionHeader.kt
+    ├── DraggableSectionHeader.kt        # Long-press drag-and-drop
+    ├── InlineTaskInput.kt
+    ├── InlineSectionNameInput.kt        # Custom section name input
+    ├── DaySuggestionPicker.kt
+    └── ToastMessage.kt                  # Brief popup for "can't move" message
 
-composeApp/src/androidMain/kotlin/dev/panuszewski/endlesstodo/
-└── platform/
-    └── HapticFeedback.android.kt    # Android actual implementation
+composeApp/src/androidMain/kotlin/dev/panuszewski/endlesstodo/infrastructure/
+└── HapticFeedback.android.kt            # Android actual implementation
 
-composeApp/src/iosMain/kotlin/dev/panuszewski/endlesstodo/
-└── platform/
-    └── HapticFeedback.ios.kt        # iOS actual implementation
+composeApp/src/iosMain/kotlin/dev/panuszewski/endlesstodo/infrastructure/
+└── HapticFeedback.ios.kt                # iOS actual implementation
 
-composeApp/src/jvmMain/kotlin/dev/panuszewski/endlesstodo/
-└── platform/
-    └── HapticFeedback.jvm.kt        # Desktop no-op implementation
+composeApp/src/jvmMain/kotlin/dev/panuszewski/endlesstodo/infrastructure/
+└── HapticFeedback.jvm.kt                # Desktop no-op implementation
 ```
 
 ## Running the App
@@ -219,20 +206,20 @@ After modifying `.sq` files:
 
 | File | Purpose |
 |------|---------|
-| `domain/model/TodoSection.kt` | Aggregate root - owns TodoItems, enforces consistency |
-| `domain/model/TodoItem.kt` | Entity within aggregate - accessed only through section |
-| `domain/model/TodoSectionType.kt` | Enum: DATE_BASED vs CUSTOM |
-| `domain/repository/TodoSectionRepository.kt` | Repository interface for aggregate root |
-| `infrastructure/persistence/SqlDelightTodoSectionRepository.kt` | SQLDelight implementation |
-| `infrastructure/platform/HapticFeedback.kt` | expect/actual for haptic feedback |
-| `domain/service/DateLabelService.kt` | Human-friendly date label generation |
-| `application/usecase/MoveSectionUseCase.kt` | Handles drag-and-drop section repositioning |
-| `application/usecase/CreateCustomSectionUseCase.kt` | Creates custom sections at specified position |
-| `ui/viewmodel/TodoListViewModel.kt` | UI state management |
-| `ui/screen/TodoListScreen.kt` | Main scrollable list |
-| `ui/component/AnimatedCheckbox.kt` | Satisfying checkbox animation |
-| `ui/component/DraggableSectionHeader.kt` | Long-press drag-and-drop for sections |
-| `ui/component/ToastMessage.kt` | Brief popup message (e.g., "Date sections can't be moved") |
+| `domain/TodoSection.kt` | Aggregate root - owns TodoItems, enforces consistency |
+| `domain/TodoItem.kt` | Entity within aggregate - accessed only through section |
+| `domain/TodoSectionType.kt` | Enum: DATE_BASED vs CUSTOM |
+| `domain/TodoSectionRepository.kt` | Repository interface for aggregate root |
+| `infrastructure/SqlDelightTodoSectionRepository.kt` | SQLDelight implementation |
+| `infrastructure/HapticFeedback.kt` | expect/actual for haptic feedback |
+| `domain/DateLabelService.kt` | Human-friendly date label generation |
+| `application/MoveSectionUseCase.kt` | Handles drag-and-drop section repositioning |
+| `application/CreateCustomSectionUseCase.kt` | Creates custom sections at specified position |
+| `ui/TodoListViewModel.kt` | UI state management |
+| `ui/TodoListScreen.kt` | Main scrollable list |
+| `ui/AnimatedCheckbox.kt` | Satisfying checkbox animation |
+| `ui/DraggableSectionHeader.kt` | Long-press drag-and-drop for sections |
+| `ui/ToastMessage.kt` | Brief popup message (e.g., "Date sections can't be moved") |
 
 ## Aggregate Pattern Quick Reference
 

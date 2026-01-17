@@ -276,21 +276,21 @@ DELETE FROM TodoItemEntity WHERE id = ?;
 ## Kotlin Domain Model
 
 ```kotlin
-// domain/model/TodoSectionId.kt
+// domain/TodoSectionId.kt
 @JvmInline
 value class TodoSectionId(val value: String = uuid4().toString())
 
-// domain/model/TodoItemId.kt
+// domain/TodoItemId.kt
 @JvmInline
 value class TodoItemId(val value: String = uuid4().toString())
 
-// domain/model/TodoSectionType.kt
+// domain/TodoSectionType.kt
 enum class TodoSectionType {
     DATE_BASED,
     CUSTOM
 }
 
-// domain/model/DateRange.kt
+// domain/DateRange.kt
 data class DateRange(
     val start: LocalDate,
     val endInclusive: LocalDate
@@ -318,7 +318,7 @@ data class DateRange(
     }
 }
 
-// domain/model/TodoItem.kt (Entity within Aggregate)
+// domain/TodoItem.kt (Entity within Aggregate)
 data class TodoItem(
     val id: TodoItemId = TodoItemId(),
     val title: String,
@@ -339,7 +339,7 @@ data class TodoItem(
     internal fun reorder(newSortOrder: Int): TodoItem = copy(sortOrder = newSortOrder)
 }
 
-// domain/model/TodoSection.kt (Aggregate Root)
+// domain/TodoSection.kt (Aggregate Root)
 data class TodoSection(
     val id: TodoSectionId = TodoSectionId(),
     val name: String,
@@ -452,7 +452,7 @@ data class TodoSection(
 ## Repository Interface
 
 ```kotlin
-// domain/repository/TodoSectionRepository.kt
+// domain/TodoSectionRepository.kt
 interface TodoSectionRepository {
     suspend fun getAll(): List<TodoSection>
     suspend fun getById(id: TodoSectionId): TodoSection?

@@ -236,43 +236,37 @@ Three layers with clear dependency direction: UI → Application → Domain ← 
 
 ```
 composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/
-├── domain/                          # Pure Kotlin, no framework deps
-│   ├── model/
-│   │   ├── TodoSection.kt           # Aggregate Root
-│   │   ├── TodoSectionId.kt         # Value object (inline class)
-│   │   ├── TodoSectionType.kt       # Enum: DATE_BASED, CUSTOM
-│   │   ├── TodoItem.kt              # Entity (within aggregate)
-│   │   ├── TodoItemId.kt            # Value object (inline class)
-│   │   └── DateRange.kt             # Value object
-│   ├── repository/
-│   │   └── TodoSectionRepository.kt # Interface (port) - sections only
-│   └── service/
-│       └── DateLabelService.kt      # Human-friendly date formatting
+├── domain/                              # Flat - all domain classes directly
+│   ├── TodoSection.kt                   # Aggregate Root
+│   ├── TodoSectionId.kt                 # Value object (inline class)
+│   ├── TodoSectionType.kt               # Enum: DATE_BASED, CUSTOM
+│   ├── TodoItem.kt                      # Entity (within aggregate)
+│   ├── TodoItemId.kt                    # Value object (inline class)
+│   ├── DateRange.kt                     # Value object
+│   ├── TodoSectionRepository.kt         # Interface (port) - sections only
+│   └── DateLabelService.kt              # Human-friendly date formatting
 │
-├── application/                     # Use cases, orchestration
-│   └── usecase/
-│       ├── AddItemToSectionUseCase.kt
-│       ├── CompleteItemUseCase.kt
-│       ├── CreateSectionUseCase.kt
-│       ├── MoveItemBetweenSectionsUseCase.kt
-│       └── GetAllSectionsUseCase.kt
+├── application/                         # Flat - all use cases directly
+│   ├── AddItemToSectionUseCase.kt
+│   ├── CompleteItemUseCase.kt
+│   ├── CreateSectionUseCase.kt
+│   ├── MoveItemBetweenSectionsUseCase.kt
+│   ├── GetAllSectionsUseCase.kt
+│   └── AppDependencies.kt
 │
-├── infrastructure/                  # External concerns
-│   └── persistence/
-│       ├── SqlDelightTodoSectionRepository.kt
-│       └── InMemoryTodoSectionRepository.kt
+├── infrastructure/                      # Flat
+│   ├── SqlDelightTodoSectionRepository.kt
+│   ├── InMemoryTodoSectionRepository.kt
+│   └── HapticFeedback.kt
 │
-└── ui/                              # Presentation
-    ├── viewmodel/
-    │   └── TodoListViewModel.kt
-    ├── screen/
-    │   └── TodoListScreen.kt
-    └── component/
-        ├── AnimatedCheckbox.kt
-        ├── TodoItemRow.kt
-        ├── TodoSectionHeader.kt
-        ├── InlineTaskInput.kt
-        └── DaySuggestionPicker.kt
+└── ui/                                  # Flat
+    ├── TodoListScreen.kt
+    ├── TodoListViewModel.kt
+    ├── AnimatedCheckbox.kt
+    ├── TodoItemRow.kt
+    ├── TodoSectionHeader.kt
+    ├── InlineTaskInput.kt
+    └── DaySuggestionPicker.kt
 ```
 
 ### Aggregate Design
