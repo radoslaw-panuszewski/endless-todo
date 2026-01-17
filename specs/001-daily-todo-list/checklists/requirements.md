@@ -33,5 +33,7 @@
 
 - All items pass validation
 - Spec is ready for `/speckit.plan` phase
+- Updated to reflect simplified day creation flow (add after only, no insertion between)
+- "+" button with expandable horizontal suggestions documented in User Story 4
 - Assumptions section documents reasonable defaults for unspecified details
 - Edge cases section identifies boundary conditions with assumed behaviors

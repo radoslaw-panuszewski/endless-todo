@@ -65,41 +65,26 @@ As a user, I want day sections to have intuitive, human-friendly names so I can 
 
 ### User Story 4 - Create New Day Sections (Priority: P2)
 
-As a user, I want to create new day sections by selecting from intelligent suggestions so I can plan tasks for future days without manually entering dates.
+As a user, I want to create new day sections by tapping a "+" button after any existing day and selecting from intelligent suggestions, so I can plan tasks for future days without manually entering dates.
 
 **Why this priority**: Adding new days expands the app's utility beyond just "today" but requires the core list infrastructure.
 
-**Independent Test**: Can be tested by triggering the "add new day" action and verifying appropriate suggestions appear based on existing days.
+**Independent Test**: Can be tested by tapping the "+" button after a day section and verifying appropriate suggestions appear and animate smoothly.
 
 **Acceptance Scenarios**:
 
-1. **Given** only "Today" exists, **When** the user initiates adding a new day after it, **Then** suggestions include "Tomorrow", "The day after tomorrow", the next weekday names, and "Weekend"
-2. **Given** "Today" and "Weekend" exist, **When** the user initiates adding a new day after "Weekend", **Then** the first suggestion is "Monday"
-3. **Given** "Today" and "Weekend" exist, **When** the user initiates adding a new day after "Today", **Then** the first suggestion is "Friday"
-4. **Given** a multi-day range like "Weekend", **When** it is created, **Then** tasks added to it apply to that entire range (Saturday and Sunday)
-5. **Given** a suggestion is selected, **When** confirmed, **Then** the new day section appears in chronological order in the list
+1. **Given** any day section exists, **When** viewing the list, **Then** a subtle "+" button appears after that section in a non-invasive color
+2. **Given** the "+" button is displayed, **When** the user taps it, **Then** it smoothly expands into a horizontal list of day suggestions with a nice animation
+3. **Given** only "Today" exists, **When** the user taps the "+" button after it, **Then** suggestions start from "Tomorrow" and include "The day after tomorrow", upcoming weekday names, and "Weekend"
+4. **Given** "Today" and "Weekend" exist, **When** the user taps the "+" button after "Weekend", **Then** the first suggestion is "Monday" (the day after Weekend ends)
+5. **Given** "Today" and "Tomorrow" exist, **When** the user taps the "+" button after "Today", **Then** suggestions start from "The day after tomorrow" (skipping Tomorrow which already exists)
+6. **Given** a multi-day range like "Weekend", **When** it is created, **Then** tasks added to it apply to that entire range (Saturday and Sunday)
+7. **Given** a suggestion is selected, **When** confirmed, **Then** the new day section appears in chronological order and the suggestion list collapses back to the "+" button
+8. **Given** the suggestion list is expanded, **When** the user taps outside of it, **Then** it collapses back to the "+" button with a smooth animation
 
 ---
 
-### User Story 5 - Insert Days Between Existing Sections (Priority: P3)
-
-As a user, I want clear visual indication of where I can insert new day sections between existing ones, so I understand the constraints and can efficiently organize my schedule.
-
-**Why this priority**: Insertion is an advanced feature that requires the day creation flow to be working first.
-
-**Independent Test**: Can be tested by having multiple day sections and verifying insertion affordances appear only where chronologically valid.
-
-**Acceptance Scenarios**:
-
-1. **Given** "Today" and "Tomorrow" exist consecutively, **When** viewing the space between them, **Then** no insertion option is shown (no gap exists)
-2. **Given** "Tomorrow" and "Weekend" exist, **When** viewing the space between them, **Then** an insertion affordance indicates a new day can be added
-3. **Given** an insertion point is tapped, **When** the suggestion menu appears, **Then** only days that fit chronologically in that gap are suggested
-4. **Given** "Tomorrow" exists and user wants to insert before "Weekend", **When** selecting suggestions, **Then** options include "The day after tomorrow", "Wednesday", "Thursday", "Friday" (as applicable)
-5. **Given** the UI shows insertion affordances, **When** there is no valid gap, **Then** the affordance is visually disabled or hidden
-
----
-
-### User Story 6 - Only Show Days with Content (Priority: P3)
+### User Story 5 - Only Show Days with Content (Priority: P3)
 
 As a user, I want only days that have tasks to be visible in my list, so the interface stays clean and focused on what matters.
 
@@ -122,6 +107,8 @@ As a user, I want only days that have tasks to be visible in my list, so the int
 - What happens at midnight when "Today" becomes "Yesterday"? (Assumption: Sections relabel appropriately on next app interaction)
 - What happens if a "Weekend" section already has tasks and Saturday arrives? (Assumption: Weekend behaves as a single section until it passes completely)
 - How are tasks ordered within a day? (Assumption: Incomplete tasks maintain creation order; completed tasks fall to bottom in completion order)
+- What happens when suggestions are expanded and user scrolls the list? (Assumption: Suggestion list collapses on scroll)
+- What if all possible future days already have sections? (Assumption: "+" button still appears but shows "no more days to add" or similar message)
 
 ## Requirements *(mandatory)*
 
@@ -140,12 +127,14 @@ As a user, I want only days that have tasks to be visible in my list, so the int
 - **FR-005**: System MUST move completed tasks to the bottom of their day section with a smooth falling animation
 - **FR-006**: System MUST allow toggling task completion status (complete/incomplete)
 - **FR-007**: System MUST support multi-day ranges (e.g., "Weekend", "Next week") as single sections
-- **FR-008**: System MUST provide contextual day suggestions when creating new sections
-- **FR-009**: System MUST show suggestions that respect chronological order relative to adjacent days
-- **FR-010**: System MUST indicate where new day sections can be inserted (valid gaps only)
-- **FR-011**: System MUST hide day sections that have no tasks (except "Today" on first login)
-- **FR-012**: System MUST maintain smooth 60fps animations for all transitions
-- **FR-013**: System MUST preserve task data across app restarts
+- **FR-008**: System MUST display a subtle "+" button after each day section in a non-invasive color
+- **FR-009**: System MUST expand the "+" button into a horizontal suggestion list with a smooth animation when tapped
+- **FR-010**: System MUST only allow adding new day sections AFTER existing ones (not before)
+- **FR-011**: System MUST show day suggestions starting from the next day after the current section, excluding days that already have sections
+- **FR-012**: System MUST collapse the suggestion list back to "+" button when a selection is made or user taps outside
+- **FR-013**: System MUST hide day sections that have no tasks (except "Today" on first login)
+- **FR-014**: System MUST maintain smooth 60fps animations for all transitions
+- **FR-015**: System MUST preserve task data across app restarts
 
 ### Key Entities
 
@@ -169,7 +158,8 @@ As a user, I want only days that have tasks to be visible in my list, so the int
 - **SC-001**: Users can add a new task to "Today" in under 5 seconds from app launch
 - **SC-002**: Task completion animation plays smoothly at 60fps with no visible jank
 - **SC-003**: 90% of users correctly identify what day a section represents based on its header name
-- **SC-004**: Users can create a new day section in under 3 taps
+- **SC-004**: Users can create a new day section in 2 taps (tap "+", tap suggestion)
 - **SC-005**: Users report the task completion interaction as "satisfying" or "delightful" in qualitative feedback
 - **SC-006**: The app feels responsive with no perceptible lag when scrolling through 100+ tasks
-- **SC-007**: Users can understand where they can/cannot insert new days without instructions
+- **SC-007**: The "+" button expansion animation feels smooth and natural
+- **SC-008**: Users understand they can only add days after existing ones without needing instructions
