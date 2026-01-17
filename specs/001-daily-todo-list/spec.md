@@ -94,9 +94,10 @@ As a user, I want only days that have tasks to be visible in my list, so the int
 
 **Acceptance Scenarios**:
 
-1. **Given** a day section has no tasks, **When** the last task is removed or completed and moved elsewhere, **Then** the empty day section is hidden from view
-2. **Given** the user is on first login, **When** the app loads, **Then** only "Today" appears (even if empty, as the default starting point)
-3. **Given** a hidden day previously had tasks, **When** the user adds a task to that date again, **Then** the day section reappears in its chronological position
+1. **Given** a day section has no tasks, **When** the last task is deleted, **Then** the empty day section is hidden from view
+2. **Given** a day section has tasks but all are marked as done, **When** viewing the list, **Then** the day section remains visible with its completed tasks
+3. **Given** the user is on first login, **When** the app loads, **Then** only "Today" appears (even if empty, as the default starting point)
+4. **Given** a hidden day previously had tasks, **When** the user adds a task to that date again, **Then** the day section reappears in its chronological position
 
 ---
 
