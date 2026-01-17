@@ -2,7 +2,7 @@
 
 **Feature**: 001-daily-todo-list  
 **Date**: 2026-01-17  
-**Updated**: 2026-01-17 - TodoSection promoted to Aggregate Root
+**Updated**: 2026-01-17 - TodoSection as Aggregate Root with linked list ordering
 
 ## Domain Model Overview
 
@@ -11,7 +11,9 @@
 │                    TodoSection                              │
 │                  (Aggregate Root)                           │
 │  ┌────────────────────────────────────────────────────────┐ │
-│  │ Consistency boundary for concurrent modifications      │ │
+│  │ Consistency boundary for:                              │ │
+│  │ - Item modifications                                   │ │
+│  │ - Section ordering (nextSectionId)                     │ │
 │  │                                                        │ │
 │  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐ │ │
 │  │  │  TodoItem    │  │  TodoItem    │  │  TodoItem    │ │ │
@@ -25,7 +27,8 @@
 1. **TodoSection is the Aggregate Root** - ensures consistency when items are modified concurrently
 2. **TodoSection is persisted** - supports custom sections like "In my free time", "During Christmas"
 3. **TodoItems accessed only through their section** - enforces aggregate boundary
-4. **Future-proofed for multi-user collaboration** - aggregate pattern prevents concurrent modification conflicts
+4. **Linked list ordering via `nextSectionId`** - section ordering is part of the aggregate, preventing concurrent move conflicts
+5. **Future-proofed for multi-user collaboration** - aggregate pattern prevents concurrent modification conflicts
 
 ## Domain Entities
 
@@ -37,35 +40,91 @@ The central domain entity representing a group of tasks. Serves as the consisten
 |-------|------|----------|-------------|
 | `id` | `TodoSectionId` (String) | Yes | Unique identifier, auto-generated UUID |
 | `name` | `String` | Yes | Display name (e.g., "Today", "In my free time") |
-| `dateRange` | `DateRange?` | No | Optional date range; null for custom non-date sections |
+| `dateRange` | `DateRange` | For DATE_BASED | Date range for date-based sections |
 | `type` | `TodoSectionType` | Yes | DATE_BASED or CUSTOM |
+| `nextSectionId` | `TodoSectionId?` | No | ID of the section that appears immediately after this one |
 | `items` | `List<TodoItem>` | Yes | Owned TodoItems (aggregate boundary) |
-| `sortOrder` | `Int` | Yes | Position in the list |
 | `createdAt` | `Instant` | Yes | Timestamp of creation |
 
 **Section Types**:
-- `DATE_BASED` - Auto-generated sections like "Today", "Tomorrow", "Weekend"
-- `CUSTOM` - User-created sections like "In my free time", "During Christmas"
+- `DATE_BASED` - Sections with a date range like "Today", "Tomorrow", "Weekend", "During Christmas"
+- `CUSTOM` - User-created sections without dates like "In my free time", positioned via `nextSectionId`
 
 **Validation Rules**:
 - `name` must not be blank
 - `dateRange` required when `type` is DATE_BASED
+- `dateRange` must be null when `type` is CUSTOM
 - `dateRange.start` must be ≤ `dateRange.endInclusive`
+- A section can have at most one `nextSectionId` (single linked list)
 
 **Aggregate Invariants**:
 - All modifications to TodoItems MUST go through the TodoSection
 - TodoItems cannot exist outside a TodoSection
 - Moving items between sections is a two-phase operation (remove from source, add to target)
+- Section ordering changes MUST go through the section that will have its `nextSectionId` modified
 
 **Behavior Methods**:
 ```kotlin
+// Item operations
 fun addItem(title: String): TodoSection
 fun removeItem(itemId: TodoItemId): TodoSection
 fun completeItem(itemId: TodoItemId): TodoSection
 fun uncompleteItem(itemId: TodoItemId): TodoSection
-fun moveItem(itemId: TodoItemId, toIndex: Int): TodoSection
 fun renameItem(itemId: TodoItemId, newTitle: String): TodoSection
+
+// Ordering operations
+fun placeSectionRightAfter(sectionToPlace: TodoSection): TodoSection
+fun removeSectionAfter(): TodoSection
 ```
+
+### Section Ordering
+
+**DATE_BASED sections** are ordered chronologically by `dateRange.start`. They do not use `nextSectionId`.
+
+**CUSTOM sections** are positioned relative to DATE_BASED sections using `nextSectionId`. A CUSTOM section's `nextSectionId` points to the CUSTOM section that should appear immediately after it (if any).
+
+The final display order is computed by:
+1. Sort DATE_BASED sections by `dateRange.start`
+2. Insert CUSTOM sections after their anchor DATE_BASED section (determined by `nextSectionId` chain)
+
+**Example**:
+
+```
+DATE_BASED sections (ordered by dateRange):
+  Today (Jan 17) → Tomorrow (Jan 18) → Weekend (Jan 18-19)
+
+CUSTOM sections with positioning:
+  "Free time" placed after "Today"
+  "Someday" placed after "Free time"
+
+Final display order:
+┌─────────┐   ┌─────────┐   ┌─────────┐   ┌─────────┐   ┌─────────┐
+│ Today   │   │ Free    │   │ Someday │   │Tomorrow │   │ Weekend │
+│(DATE)   │   │ time    │   │(CUSTOM) │   │(DATE)   │   │(DATE)   │
+└─────────┘   │(CUSTOM) │   └─────────┘   └─────────┘   └─────────┘
+              └─────────┘
+              nextSectionId
+              = Someday.id
+```
+
+**Key Rules**:
+- `nextSectionId` is only used by CUSTOM sections
+- `nextSectionId` can only point to another CUSTOM section (not DATE_BASED)
+- DATE_BASED sections MUST NOT have `nextSectionId` set
+- DATE_BASED sections MUST NOT be referenced by any `nextSectionId`
+
+**Concurrent Move Prevention**:
+
+If user A and user B both try to place a CUSTOM section after the same DATE_BASED anchor:
+
+```
+Initial: Today → [no custom sections yet]
+
+User A wants to place "Free time" after Today
+User B wants to place "Someday" after Today
+```
+
+Both operations require modifying Today's association with CUSTOM sections. The operation goes through the DATE_BASED section as the anchor point, and optimistic locking detects the conflict.
 
 ### TodoItem (Entity within Aggregate)
 
@@ -102,15 +161,14 @@ Immutable value representing a span of dates.
 DateRange.singleDay(date: LocalDate): DateRange
 DateRange.weekend(saturday: LocalDate): DateRange
 DateRange.week(monday: LocalDate): DateRange
-DateRange.custom(start: LocalDate, end: LocalDate): DateRange
 ```
 
 ### TodoSectionType (Enum)
 
 ```kotlin
 enum class TodoSectionType {
-    DATE_BASED,  // "Today", "Tomorrow", "Weekend", etc.
-    CUSTOM       // "In my free time", "During Christmas", etc.
+    DATE_BASED,  // Has dateRange: "Today", "Tomorrow", "Weekend", "During Christmas"
+    CUSTOM       // No dateRange: "In my free time", "Someday"
 }
 ```
 
@@ -123,9 +181,9 @@ enum class TodoSectionType {
 │                         │
 │  id: TodoSectionId      │
 │  name: String           │
-│  dateRange: DateRange?  │
-│  type: TodoSectionType  │
-│  sortOrder: Int         │
+│  dateRange: DateRange?  │◄─── Required for DATE_BASED
+│  type: TodoSectionType  │     Null for CUSTOM
+│  nextSectionId: ...?    │────▶ Points to next TodoSection
 └───────────┬─────────────┘
             │ owns (1:N)
             │ consistency boundary
@@ -144,7 +202,7 @@ enum class TodoSectionType {
 - TodoSection **owns** its TodoItems (aggregate composition)
 - TodoItems are **always accessed through** their owning TodoSection
 - Deleting a TodoSection **cascades** to its TodoItems
-- Moving a TodoItem between sections requires coordinated updates to both aggregates
+- TodoSection **links to** the next section via `nextSectionId`
 
 ## Database Schema (SQLDelight)
 
@@ -155,15 +213,16 @@ enum class TodoSectionType {
 CREATE TABLE TodoSectionEntity (
     id TEXT NOT NULL PRIMARY KEY,
     name TEXT NOT NULL,
-    startDate TEXT,           -- NULL for CUSTOM sections without dates
-    endDate TEXT,             -- NULL for CUSTOM sections without dates
+    startDate TEXT,           -- NULL for CUSTOM sections
+    endDate TEXT,             -- NULL for CUSTOM sections
     type TEXT NOT NULL,       -- 'DATE_BASED' or 'CUSTOM'
-    sortOrder INTEGER NOT NULL,
-    createdAt TEXT NOT NULL
+    nextSectionId TEXT,       -- Linked list pointer, NULL = end of list
+    createdAt TEXT NOT NULL,
+    FOREIGN KEY (nextSectionId) REFERENCES TodoSectionEntity(id) ON DELETE SET NULL
 );
 
-CREATE INDEX idx_section_sort ON TodoSectionEntity(sortOrder);
 CREATE INDEX idx_section_dates ON TodoSectionEntity(startDate, endDate);
+CREATE INDEX idx_section_next ON TodoSectionEntity(nextSectionId);
 
 -- TodoItem table (owned by TodoSection)
 CREATE TABLE TodoItemEntity (
@@ -181,18 +240,17 @@ CREATE INDEX idx_item_sort ON TodoItemEntity(sectionId, sortOrder);
 
 -- Queries for TodoSection
 selectAllSections:
-SELECT * FROM TodoSectionEntity ORDER BY sortOrder ASC;
+SELECT * FROM TodoSectionEntity;
 
 selectSectionById:
 SELECT * FROM TodoSectionEntity WHERE id = ?;
 
-selectSectionsByDateRange:
+selectHeadSection:
 SELECT * FROM TodoSectionEntity 
-WHERE startDate IS NOT NULL AND startDate <= ? AND endDate >= ?
-ORDER BY sortOrder ASC;
+WHERE id NOT IN (SELECT nextSectionId FROM TodoSectionEntity WHERE nextSectionId IS NOT NULL);
 
 upsertSection:
-INSERT OR REPLACE INTO TodoSectionEntity(id, name, startDate, endDate, type, sortOrder, createdAt)
+INSERT OR REPLACE INTO TodoSectionEntity(id, name, startDate, endDate, type, nextSectionId, createdAt)
 VALUES (?, ?, ?, ?, ?, ?, ?);
 
 deleteSectionById:
@@ -202,24 +260,18 @@ DELETE FROM TodoSectionEntity WHERE id = ?;
 selectItemsBySection:
 SELECT * FROM TodoItemEntity WHERE sectionId = ? ORDER BY isCompleted ASC, sortOrder ASC;
 
-selectItemById:
-SELECT * FROM TodoItemEntity WHERE id = ?;
-
 upsertItem:
 INSERT OR REPLACE INTO TodoItemEntity(id, sectionId, title, isCompleted, sortOrder, createdAt)
 VALUES (?, ?, ?, ?, ?, ?);
 
 deleteItemById:
 DELETE FROM TodoItemEntity WHERE id = ?;
-
-deleteItemsBySection:
-DELETE FROM TodoItemEntity WHERE sectionId = ?;
 ```
 
 **Notes**:
-- Foreign key with `ON DELETE CASCADE` ensures items are deleted with their section
-- Dates stored as ISO-8601 strings (`YYYY-MM-DD`), NULL for dateless custom sections
-- `sortOrder` enables manual reordering within sections and between sections
+- `nextSectionId` foreign key with `ON DELETE SET NULL` - if a section is deleted, the previous section's link becomes null
+- Dates stored as ISO-8601 strings (`YYYY-MM-DD`), NULL for CUSTOM sections
+- To get ordered list: start from head (section not referenced by any `nextSectionId`), follow links
 
 ## Kotlin Domain Model
 
@@ -293,14 +345,19 @@ data class TodoSection(
     val name: String,
     val dateRange: DateRange? = null,
     val type: TodoSectionType,
+    val nextSectionId: TodoSectionId? = null,
     val items: List<TodoItem> = emptyList(),
-    val sortOrder: Int,
     val createdAt: Instant = Clock.System.now()
 ) {
     init {
         require(name.isNotBlank()) { "Name cannot be blank" }
-        if (type == TodoSectionType.DATE_BASED) {
-            requireNotNull(dateRange) { "DATE_BASED sections must have a dateRange" }
+        when (type) {
+            TodoSectionType.DATE_BASED -> {
+                requireNotNull(dateRange) { "DATE_BASED sections must have a dateRange" }
+            }
+            TodoSectionType.CUSTOM -> {
+                require(dateRange == null) { "CUSTOM sections must not have a dateRange" }
+            }
         }
     }
     
@@ -310,10 +367,12 @@ data class TodoSection(
     val incompleteItems: List<TodoItem> get() = items.filter { !it.isCompleted }
     val completedItems: List<TodoItem> get() = items.filter { it.isCompleted }
     
+    // === Item operations ===
+    
     fun addItem(title: String): TodoSection {
         val newItem = TodoItem(
             title = title,
-            sortOrder = incompleteItems.size  // Add at end of incomplete items
+            sortOrder = incompleteItems.size
         )
         val updatedItems = incompleteItems + newItem + completedItems
         return copy(items = updatedItems.reindex())
@@ -328,7 +387,6 @@ data class TodoSection(
         val updatedItems = items.map { item ->
             if (item.id == itemId) item.complete() else item
         }
-        // Re-sort: incomplete first, then completed
         val sorted = updatedItems.filter { !it.isCompleted } + 
                      updatedItems.filter { it.isCompleted }
         return copy(items = sorted.reindex())
@@ -350,6 +408,18 @@ data class TodoSection(
         return copy(items = updatedItems)
     }
     
+    // === Ordering operations ===
+    
+    fun placeSectionRightAfter(sectionToPlace: TodoSection): TodoSection {
+        require(sectionToPlace.id != this.id) { "Cannot place section after itself" }
+        require(sectionToPlace.id != this.nextSectionId) { "Section is already right after this one" }
+        return copy(nextSectionId = sectionToPlace.id)
+    }
+    
+    fun removeSectionAfter(): TodoSection {
+        return copy(nextSectionId = null)
+    }
+    
     fun rename(newName: String): TodoSection {
         require(newName.isNotBlank()) { "Name cannot be blank" }
         return copy(name = newName)
@@ -361,24 +431,19 @@ data class TodoSection(
     companion object {
         fun dateBased(
             name: String,
-            dateRange: DateRange,
-            sortOrder: Int
+            dateRange: DateRange
         ) = TodoSection(
             name = name,
             dateRange = dateRange,
-            type = TodoSectionType.DATE_BASED,
-            sortOrder = sortOrder
+            type = TodoSectionType.DATE_BASED
         )
         
         fun custom(
-            name: String,
-            dateRange: DateRange? = null,
-            sortOrder: Int
+            name: String
         ) = TodoSection(
             name = name,
-            dateRange = dateRange,
-            type = TodoSectionType.CUSTOM,
-            sortOrder = sortOrder
+            dateRange = null,
+            type = TodoSectionType.CUSTOM
         )
     }
 }
@@ -399,11 +464,37 @@ interface TodoSectionRepository {
 }
 ```
 
-**Note**: No separate `TodoItemRepository` - items are always loaded/saved with their aggregate root.
+**Note**: The repository returns unordered sections. The application layer is responsible for traversing the linked list to build the ordered view.
+
+## Ordering Algorithm
+
+To display sections in order:
+
+```kotlin
+fun List<TodoSection>.toOrderedList(): List<TodoSection> {
+    if (isEmpty()) return emptyList()
+    
+    val byId = associateBy { it.id }
+    val referenced = mapNotNull { it.nextSectionId }.toSet()
+    
+    // Find head: section not referenced by any nextSectionId
+    val head = find { it.id !in referenced } ?: return this
+    
+    // Traverse linked list
+    val ordered = mutableListOf<TodoSection>()
+    var current: TodoSection? = head
+    while (current != null) {
+        ordered.add(current)
+        current = current.nextSectionId?.let { byId[it] }
+    }
+    
+    return ordered
+}
+```
 
 ## Display Name Generation
 
-For DATE_BASED sections, display names are computed dynamically:
+For DATE_BASED sections, display names can be computed dynamically based on `dateRange`:
 
 | Condition | Display Name | Example |
 |-----------|--------------|---------|
@@ -422,12 +513,6 @@ For CUSTOM sections, the user-provided `name` is displayed directly.
 
 ## Ordering Rules
 
-### TodoSections in List
-
-Sorted by `sortOrder` ascending. Default order:
-1. Date-based sections in chronological order (by `dateRange.start`)
-2. Custom sections at the end (or user-defined position)
-
 ### TodoItems within Section
 
 1. Incomplete items first (sorted by `sortOrder`)
@@ -435,10 +520,9 @@ Sorted by `sortOrder` ascending. Default order:
 
 ## Cross-Aggregate Operations
 
-Moving a TodoItem between sections requires coordination:
+### Moving a TodoItem between sections
 
 ```kotlin
-// application/usecase/MoveItemBetweenSectionsUseCase.kt
 class MoveItemBetweenSectionsUseCase(
     private val repository: TodoSectionRepository
 ) {
@@ -455,13 +539,47 @@ class MoveItemBetweenSectionsUseCase(
         val item = fromSection.items.find { it.id == itemId }
             ?: throw ItemNotFoundException(itemId)
         
-        // Remove from source, add to target
         val updatedFrom = fromSection.removeItem(itemId)
-        val updatedTo = toSection.addItem(item.title) // Creates new item in target
+        val updatedTo = toSection.addItem(item.title)
         
-        // Save both (should be transactional in production)
         repository.save(updatedFrom)
         repository.save(updatedTo)
+    }
+}
+```
+
+### Moving a CUSTOM section to a new position
+
+```kotlin
+class MoveSectionUseCase(
+    private val repository: TodoSectionRepository
+) {
+    suspend operator fun invoke(
+        sectionToMoveId: TodoSectionId,
+        placeAfterId: TodoSectionId
+    ) {
+        val sectionToMove = repository.getById(sectionToMoveId)
+            ?: throw SectionNotFoundException(sectionToMoveId)
+        val placeAfter = repository.getById(placeAfterId)
+            ?: throw SectionNotFoundException(placeAfterId)
+        
+        // Find and update the section that currently points to sectionToMove
+        val allSections = repository.getAll()
+        val previousSection = allSections.find { it.nextSectionId == sectionToMoveId }
+        
+        if (previousSection != null) {
+            // Unlink: previous now points to what sectionToMove pointed to
+            val updatedPrevious = previousSection.copy(nextSectionId = sectionToMove.nextSectionId)
+            repository.save(updatedPrevious)
+        }
+        
+        // Insert: sectionToMove now points to what placeAfter pointed to
+        val updatedSectionToMove = sectionToMove.copy(nextSectionId = placeAfter.nextSectionId)
+        repository.save(updatedSectionToMove)
+        
+        // Link: placeAfter now points to sectionToMove
+        val updatedPlaceAfter = placeAfter.placeSectionRightAfter(sectionToMove)
+        repository.save(updatedPlaceAfter)
     }
 }
 ```
@@ -469,9 +587,8 @@ class MoveItemBetweenSectionsUseCase(
 ## UI State Model
 
 ```kotlin
-// ui/viewmodel/TodoListUiState.kt
 data class TodoListUiState(
-    val sections: List<TodoSectionUiModel> = emptyList(),
+    val sections: List<TodoSectionUiModel> = emptyList(),  // Already ordered
     val isLoading: Boolean = false,
     val expandedInputSectionId: TodoSectionId? = null,
     val expandedSuggestionSectionId: TodoSectionId? = null
@@ -501,23 +618,27 @@ When collaboration is added:
 1. Each TodoSection becomes a lockable unit for concurrent access
 2. Optimistic locking via version field can be added to TodoSection
 3. Conflict resolution at the aggregate level, not individual items
+4. Section reordering conflicts are naturally handled since only one section's `nextSectionId` is modified per operation
 
-### Custom Section Examples
+### Section Examples
 
 ```kotlin
-// User-created sections
-val freeTime = TodoSection.custom(
-    name = "In my free time",
-    dateRange = null,  // No specific dates
-    sortOrder = 100
+// Date-based sections
+val today = TodoSection.dateBased(
+    name = "Today",
+    dateRange = DateRange.singleDay(LocalDate(2026, 1, 17))
 )
 
-val christmas = TodoSection.custom(
+val christmas = TodoSection.dateBased(
     name = "During Christmas",
     dateRange = DateRange(
         LocalDate(2026, 12, 24),
         LocalDate(2026, 12, 26)
-    ),
-    sortOrder = 101
+    )
+)
+
+// Custom section (no dates, positioned via linking)
+val freeTime = TodoSection.custom(
+    name = "In my free time"
 )
 ```
