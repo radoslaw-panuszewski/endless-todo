@@ -73,11 +73,11 @@ As a user, I want to create new day sections by tapping a "+" button after any e
 
 **Acceptance Scenarios**:
 
-1. **Given** any day section exists, **When** viewing the list, **Then** a subtle "+" button appears after that section in a non-invasive color
+1. **Given** a day section exists with available days after it, **When** viewing the list, **Then** a subtle "+" button appears after that section in a non-invasive color
 2. **Given** the "+" button is displayed, **When** the user taps it, **Then** it smoothly expands into a horizontal list of day suggestions with a nice animation
 3. **Given** only "Today" exists, **When** the user taps the "+" button after it, **Then** suggestions start from "Tomorrow" and include "The day after tomorrow", upcoming weekday names, and "Weekend"
 4. **Given** "Today" and "Weekend" exist, **When** the user taps the "+" button after "Weekend", **Then** the first suggestion is "Monday" (the day after Weekend ends)
-5. **Given** "Today" and "Tomorrow" exist, **When** the user taps the "+" button after "Today", **Then** suggestions start from "The day after tomorrow" (skipping Tomorrow which already exists)
+5. **Given** "Today" and "Tomorrow" exist consecutively, **When** viewing after "Today", **Then** no "+" button appears (no gap exists between Today and Tomorrow)
 6. **Given** a multi-day range like "Weekend", **When** it is created, **Then** tasks added to it apply to that entire range (Saturday and Sunday)
 7. **Given** a suggestion is selected, **When** confirmed, **Then** the new day section appears in chronological order and the suggestion list collapses back to the "+" button
 8. **Given** the suggestion list is expanded, **When** the user taps outside of it, **Then** it collapses back to the "+" button with a smooth animation
@@ -127,7 +127,7 @@ As a user, I want only days that have tasks to be visible in my list, so the int
 - **FR-005**: System MUST move completed tasks to the bottom of their day section with a smooth falling animation
 - **FR-006**: System MUST allow toggling task completion status (complete/incomplete)
 - **FR-007**: System MUST support multi-day ranges (e.g., "Weekend", "Next week") as single sections
-- **FR-008**: System MUST display a subtle "+" button after each day section in a non-invasive color
+- **FR-008**: System MUST display a subtle "+" button after each day section only if there are available days between it and the next section (or no next section exists)
 - **FR-009**: System MUST expand the "+" button into a horizontal suggestion list with a smooth animation when tapped
 - **FR-010**: System MUST only allow adding new day sections AFTER existing ones (not before)
 - **FR-011**: System MUST show day suggestions starting from the next day after the current section, excluding days that already have sections
