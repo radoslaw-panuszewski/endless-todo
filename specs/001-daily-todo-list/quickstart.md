@@ -2,7 +2,7 @@
 
 **Feature**: 001-daily-todo-list  
 **Date**: 2026-01-17  
-**Updated**: 2026-01-17 - TodoSection as Aggregate Root
+**Updated**: 2026-01-18 - Added custom sections with drag-and-drop repositioning
 
 ## Prerequisites
 
@@ -137,12 +137,18 @@ composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/
 │       ├── AddItemToSectionUseCase.kt
 │       ├── CompleteItemUseCase.kt
 │       ├── CreateSectionUseCase.kt
+│       ├── CreateCustomSectionUseCase.kt
+│       ├── MoveSectionUseCase.kt
+│       ├── RenameSectionUseCase.kt
+│       ├── DeleteSectionUseCase.kt
 │       ├── MoveItemBetweenSectionsUseCase.kt
 │       └── GetAllSectionsUseCase.kt
 ├── infrastructure/
 │   ├── persistence/
 │   │   ├── SqlDelightTodoSectionRepository.kt
 │   │   └── InMemoryTodoSectionRepository.kt
+│   ├── platform/
+│   │   └── HapticFeedback.kt        # expect declaration
 │   └── di/
 │       └── AppDependencies.kt
 └── ui/
@@ -154,8 +160,23 @@ composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/
         ├── AnimatedCheckbox.kt
         ├── TodoItemRow.kt
         ├── TodoSectionHeader.kt
+        ├── DraggableSectionHeader.kt # Long-press drag-and-drop
         ├── InlineTaskInput.kt
-        └── DaySuggestionPicker.kt
+        ├── InlineSectionNameInput.kt # Custom section name input
+        ├── DaySuggestionPicker.kt
+        └── ToastMessage.kt           # Brief popup for "can't move" message
+
+composeApp/src/androidMain/kotlin/dev/panuszewski/endlesstodo/
+└── platform/
+    └── HapticFeedback.android.kt    # Android actual implementation
+
+composeApp/src/iosMain/kotlin/dev/panuszewski/endlesstodo/
+└── platform/
+    └── HapticFeedback.ios.kt        # iOS actual implementation
+
+composeApp/src/jvmMain/kotlin/dev/panuszewski/endlesstodo/
+└── platform/
+    └── HapticFeedback.jvm.kt        # Desktop no-op implementation
 ```
 
 ## Running the App
@@ -200,12 +221,18 @@ After modifying `.sq` files:
 |------|---------|
 | `domain/model/TodoSection.kt` | Aggregate root - owns TodoItems, enforces consistency |
 | `domain/model/TodoItem.kt` | Entity within aggregate - accessed only through section |
+| `domain/model/TodoSectionType.kt` | Enum: DATE_BASED vs CUSTOM |
 | `domain/repository/TodoSectionRepository.kt` | Repository interface for aggregate root |
 | `infrastructure/persistence/SqlDelightTodoSectionRepository.kt` | SQLDelight implementation |
+| `infrastructure/platform/HapticFeedback.kt` | expect/actual for haptic feedback |
 | `domain/service/DateLabelService.kt` | Human-friendly date label generation |
+| `application/usecase/MoveSectionUseCase.kt` | Handles drag-and-drop section repositioning |
+| `application/usecase/CreateCustomSectionUseCase.kt` | Creates custom sections at specified position |
 | `ui/viewmodel/TodoListViewModel.kt` | UI state management |
 | `ui/screen/TodoListScreen.kt` | Main scrollable list |
 | `ui/component/AnimatedCheckbox.kt` | Satisfying checkbox animation |
+| `ui/component/DraggableSectionHeader.kt` | Long-press drag-and-drop for sections |
+| `ui/component/ToastMessage.kt` | Brief popup message (e.g., "Date sections can't be moved") |
 
 ## Aggregate Pattern Quick Reference
 
@@ -221,8 +248,34 @@ repository.save(updated)
 val updated = section.completeItem(itemId)
 repository.save(updated)
 
+// Create custom section after "Today"
+val todaySection = repository.getById(todaySectionId)
+val customSection = TodoSection.custom(name = "In my free time")
+// Update linked list: customSection points to what Today pointed to
+val updatedCustom = customSection.copy(nextSectionId = todaySection.nextSectionId)
+val updatedToday = todaySection.copy(nextSectionId = customSection.id)
+repository.save(updatedCustom)
+repository.save(updatedToday)
+
 // WRONG: Never access items directly
 // val item = itemRepository.getById(itemId)  // No such repository!
+```
+
+## Section Ordering Quick Reference
+
+```kotlin
+// DATE_BASED sections: ordered by dateRange.start (chronologically)
+// CUSTOM sections: positioned via nextSectionId linked list
+
+// Display order algorithm:
+fun List<TodoSection>.toOrderedList(): List<TodoSection> {
+    val dateBased = filter { it.type == DATE_BASED }.sortedBy { it.dateRange!!.start }
+    val custom = filter { it.type == CUSTOM }
+    
+    // Insert custom sections after their anchors
+    // based on nextSectionId chain
+    // See data-model.md for full algorithm
+}
 ```
 
 ## Constitution Compliance Checklist
@@ -237,6 +290,9 @@ Before submitting code, verify:
 - [ ] All item operations go through TodoSection aggregate
 - [ ] All animations maintain 60fps (test on real device)
 - [ ] New dependencies justified in PR description
+- [ ] Custom section ordering persists correctly via nextSectionId
+- [ ] Drag-and-drop only works on CUSTOM sections
+- [ ] Haptic feedback + message shown when attempting to drag DATE_BASED section
 
 ## Useful Commands
 

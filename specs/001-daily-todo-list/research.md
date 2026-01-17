@@ -66,6 +66,9 @@ No external animation libraries required. Compose Multiplatform 1.10.0 provides 
 | Item reordering | `animateItemPlacement` | Spring(MediumBouncy, StiffnessLow) |
 | Color transitions | `animateColorAsState` | tween(200-300ms) |
 | Opacity changes | `animateFloatAsState` | tween(150-200ms) |
+| Section drag lift | `graphicsLayer` scale + shadow | Spring(MediumBouncy), scale to 1.02, elevation 8dp |
+| Section drag movement | Offset + `graphicsLayer` | Follow pointer with slight lag |
+| Section drop reposition | `animateItemPlacement` | Spring(LowBouncy, StiffnessLow) |
 
 ### 60fps Performance Best Practices
 
@@ -106,6 +109,94 @@ val checkProgress by animateFloatAsState(
 ```
 
 Draw checkmark path progressively in Canvas, with two-segment animation (short leg then long leg).
+
+### Drag-and-Drop Section Reordering Pattern
+
+For long-press drag-and-drop of custom sections:
+
+```kotlin
+// Long-press detection + drag
+Modifier
+    .pointerInput(sectionId) {
+        detectDragGesturesAfterLongPress(
+            onDragStart = { offset -> 
+                // Trigger haptic feedback
+                // Start lift animation
+            },
+            onDrag = { change, dragAmount ->
+                // Update drag offset
+                change.consume()
+            },
+            onDragEnd = {
+                // Calculate drop position
+                // Trigger reposition use case
+                // Animate to final position
+            },
+            onDragCancel = {
+                // Animate back to original position
+            }
+        )
+    }
+
+// Lift effect during drag
+val scale by animateFloatAsState(
+    targetValue = if (isDragging) 1.02f else 1f,
+    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)
+)
+val elevation by animateDpAsState(
+    targetValue = if (isDragging) 8.dp else 0.dp,
+    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)
+)
+
+Modifier.graphicsLayer {
+    scaleX = scale
+    scaleY = scale
+    shadowElevation = elevation.toPx()
+    translationY = dragOffset.y
+}
+```
+
+### Haptic Feedback for Date-Based Sections
+
+When user long-presses a date-based section (which cannot be moved):
+
+```kotlin
+// In commonMain - expect declaration
+expect fun performHapticFeedback(type: HapticType)
+
+enum class HapticType {
+    ERROR,      // For "can't move" feedback
+    DRAG_START  // For successful drag start
+}
+
+// In androidMain
+actual fun performHapticFeedback(type: HapticType) {
+    val view = LocalView.current
+    when (type) {
+        HapticType.ERROR -> view.performHapticFeedback(HapticFeedbackConstants.REJECT)
+        HapticType.DRAG_START -> view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+    }
+}
+
+// In iosMain
+actual fun performHapticFeedback(type: HapticType) {
+    when (type) {
+        HapticType.ERROR -> {
+            val generator = UINotificationFeedbackGenerator()
+            generator.notificationOccurred(UINotificationFeedbackTypeError)
+        }
+        HapticType.DRAG_START -> {
+            val generator = UIImpactFeedbackGenerator(style = UIImpactFeedbackStyleMedium)
+            generator.impactOccurred()
+        }
+    }
+}
+
+// In jvmMain (desktop - no-op)
+actual fun performHapticFeedback(type: HapticType) {
+    // No haptic feedback on desktop
+}
+```
 
 ---
 

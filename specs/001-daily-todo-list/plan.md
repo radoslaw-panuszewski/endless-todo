@@ -2,10 +2,18 @@
 
 **Branch**: `001-daily-todo-list` | **Date**: 2026-01-17 | **Spec**: [spec.md](./spec.md)
 **Input**: Feature specification from `/specs/001-daily-todo-list/spec.md`
+**Updated**: 2026-01-18 - Added custom sections with drag-and-drop repositioning
 
 ## Summary
 
-Implement a scrollable TODO list with day-based sections (TodoSection), satisfying completion animations, and intelligent day suggestions. The feature uses Kotlin Compose Multiplatform with DDD principles, local storage (no backend), and the Compose animation system for smooth 60fps interactions.
+Implement a scrollable TODO list with day-based sections (TodoSection) and custom sections, satisfying completion animations, intelligent day suggestions, and drag-and-drop section reordering. The feature uses Kotlin Compose Multiplatform with DDD principles, local storage (no backend), and the Compose animation system for smooth 60fps interactions.
+
+Key capabilities:
+- **Date-based sections**: Ordered chronologically (Today, Tomorrow, Weekend, etc.)
+- **Custom sections**: User-created sections without dates (e.g., "In my free time", "Someday")
+- **Section positioning**: Custom sections positioned relative to date-based sections via linked list
+- **Drag-and-drop reordering**: Long-press on custom section headers to reposition with smooth animations
+- **Haptic feedback**: Date-based sections cannot be moved; haptic feedback + message shown on attempt
 
 ## Technical Context
 
@@ -17,7 +25,7 @@ Implement a scrollable TODO list with day-based sections (TodoSection), satisfyi
 **Project Type**: Multiplatform mobile/desktop app  
 **Performance Goals**: 60fps animations for all transitions (per FR-018 and Constitution VIII)  
 **Constraints**: Offline-capable (local storage only), responsive UI across screen sizes  
-**Scale/Scope**: Single feature scope - daily todo list with ~6 user stories
+**Scale/Scope**: Single feature scope - daily todo list with 8 user stories (P1: 3, P2: 4, P3: 1)
 
 ## Constitution Check
 
@@ -74,36 +82,53 @@ composeApp/
 │   │   │       ├── AddItemToSectionUseCase.kt
 │   │   │       ├── CompleteItemUseCase.kt
 │   │   │       ├── CreateSectionUseCase.kt
+│   │   │       ├── CreateCustomSectionUseCase.kt
+│   │   │       ├── MoveSectionUseCase.kt
+│   │   │       ├── RenameSectionUseCase.kt
+│   │   │       ├── DeleteSectionUseCase.kt
 │   │   │       ├── MoveItemBetweenSectionsUseCase.kt
 │   │   │       └── GetAllSectionsUseCase.kt
 │   │   ├── infrastructure/                 # Infrastructure layer
-│   │   │   └── persistence/
-│   │   │       ├── SqlDelightTodoSectionRepository.kt
-│   │   │       └── InMemoryTodoSectionRepository.kt
+│   │   │   ├── persistence/
+│   │   │   │   ├── SqlDelightTodoSectionRepository.kt
+│   │   │   │   └── InMemoryTodoSectionRepository.kt
+│   │   │   └── platform/
+│   │   │       └── HapticFeedback.kt       # expect/actual for haptic feedback
 │   │   └── ui/                             # Presentation layer
 │   │       ├── components/
 │   │       │   ├── TodoItemRow.kt          # Single todo item with checkbox
 │   │       │   ├── TodoSectionHeader.kt    # Section header with "+" button
+│   │       │   ├── DraggableSectionHeader.kt # Section header with long-press drag
 │   │       │   ├── InlineTaskInput.kt      # Expandable task input field
-│   │       │   ├── DaySuggestionPicker.kt  # Horizontal day suggestion list
-│   │       │   └── AnimatedCheckbox.kt     # Satisfying checkbox animation
+│   │       │   ├── InlineSectionNameInput.kt # Input for custom section name
+│   │       │   ├── DaySuggestionPicker.kt  # Horizontal day/custom suggestion list
+│   │       │   ├── AnimatedCheckbox.kt     # Satisfying checkbox animation
+│   │       │   └── ToastMessage.kt         # Brief popup message component
 │   │       ├── screen/
 │   │       │   └── TodoListScreen.kt       # Main scrollable list screen
 │   │       └── viewmodel/
 │   │           └── TodoListViewModel.kt    # UI state management
-│   ├── commonTest/kotlin/dev/panuszewski/endlesstodo/
-│   │   └── TodoListFeatureTest.kt          # Behavioral tests via entrypoints
+│   ├── androidMain/kotlin/dev/panuszewski/endlesstodo/
+│   │   └── platform/
+│   │       └── HapticFeedback.android.kt   # Android haptic implementation
 │   ├── iosMain/kotlin/dev/panuszewski/endlesstodo/
-│   │   └── MainViewController.kt           # iOS entry, existing
-│   └── jvmMain/kotlin/dev/panuszewski/endlesstodo/
-│       └── main.kt                         # Desktop entry, existing
+│   │   ├── MainViewController.kt           # iOS entry, existing
+│   │   └── platform/
+│   │       └── HapticFeedback.ios.kt       # iOS haptic implementation
+│   ├── jvmMain/kotlin/dev/panuszewski/endlesstodo/
+│   │   ├── main.kt                         # Desktop entry, existing
+│   │   └── platform/
+│   │       └── HapticFeedback.jvm.kt       # Desktop no-op implementation
+│   └── commonTest/kotlin/dev/panuszewski/endlesstodo/
+│       ├── TodoListFeatureTest.kt          # Behavioral tests via entrypoints
+│       └── CustomSectionFeatureTest.kt     # Custom section tests
 ```
 
 **Structure Decision**: Using existing Kotlin Compose Multiplatform structure with DDD layering:
 - **domain/**: Pure Kotlin, no framework dependencies. TodoSection is the aggregate root owning TodoItems.
-- **application/**: Use cases orchestrating aggregate operations
-- **infrastructure/**: Implements domain interfaces with concrete storage solutions
-- **ui/**: Compose components, screens, and ViewModels
+- **application/**: Use cases orchestrating aggregate operations (including MoveSectionUseCase for drag-and-drop)
+- **infrastructure/**: Implements domain interfaces with concrete storage solutions + platform-specific haptic feedback
+- **ui/**: Compose components (including DraggableSectionHeader), screens, and ViewModels
 
 ## Complexity Tracking
 
@@ -113,8 +138,11 @@ composeApp/
 |--------|----------|-----------|
 | DDD Structure | 4 layers (domain, application, infrastructure, ui) | User requested DDD principles; aligns with Constitution II (Clean Architecture) |
 | Aggregate Root | TodoSection owns TodoItems | Consistency boundary for concurrent modifications; supports future collaboration; enables custom sections |
+| Section Ordering | Linked list via `nextSectionId` | DATE_BASED ordered by dateRange.start; CUSTOM sections use nextSectionId for positioning relative to each other |
 | Storage Library | SQLDelight 2.2.1 | Type-safe SQL with queries; minimal footprint (2 deps); see research.md |
 | Animation Approach | Compose built-in animations | No external library needed; Constitution VI compliant |
+| Drag-and-Drop | Compose Foundation + pointer input | Long-press detection with drag gestures; lift animation + smooth repositioning |
+| Haptic Feedback | Platform-specific expect/actual | Android: HapticFeedbackConstants; iOS: UIImpactFeedbackGenerator |
 
 ## Post-Design Constitution Re-Check
 
@@ -127,8 +155,38 @@ composeApp/
 | III. Mock-Free Testing | ✅ PASS | InMemoryTodoSectionRepository fake defined; tests use real Flow behavior |
 | IV. No Unit Tests | ✅ PASS | Tests through ViewModel entrypoints only (see quickstart.md) |
 | V. Behavioral Testing | ✅ PASS | Test assertions on uiState.value.sections, not internal state |
-| VI. Minimal Dependencies | ✅ PASS | Only 3 new deps: SQLDelight runtime, driver, kotlinx-datetime (all justified) |
+| VI. Minimal Dependencies | ✅ PASS | Only 3 new deps: SQLDelight runtime, driver, kotlinx-datetime (all justified). Haptic feedback uses platform APIs, no new deps. |
 | VII. Latest Dependencies | ✅ PASS | SQLDelight 2.2.1, kotlinx-datetime 0.6.1 (latest stable) |
-| VIII. Delightful UI | ✅ PASS | research.md documents Spring animations for checkbox/movement, 60fps patterns |
+| VIII. Delightful UI | ✅ PASS | research.md documents Spring animations for checkbox/movement, 60fps patterns. Drag-and-drop uses lift effect + smooth repositioning animation. |
 
 **Final Gate Status**: PASS - Design compliant with all constitution principles.
+
+## User Story Coverage
+
+| Story | Priority | Description | Key Components |
+|-------|----------|-------------|----------------|
+| US-1 | P1 | View and Manage Today's Tasks | TodoListScreen, TodoSectionHeader, TodoItemRow |
+| US-2 | P1 | Create New Tasks | InlineTaskInput, +/X rotation animation |
+| US-3 | P1 | Complete Tasks with Satisfying Feedback | AnimatedCheckbox, falling animation |
+| US-4 | P2 | Human-Friendly Day Headers | DateLabelService |
+| US-5 | P2 | Create New Day Sections | DaySuggestionPicker, CreateSectionUseCase |
+| US-6 | P2 | Create Custom Sections | InlineSectionNameInput, CreateCustomSectionUseCase |
+| US-7 | P2 | Position Custom Sections | DraggableSectionHeader, MoveSectionUseCase, HapticFeedback, ToastMessage |
+| US-8 | P3 | Only Show Days with Content | GetAllSectionsUseCase (filtering) |
+
+## Key Functional Requirements
+
+### Custom Sections (FR-020 to FR-029)
+
+| Requirement | Implementation |
+|-------------|----------------|
+| FR-020: Create custom sections without dates | `CreateCustomSectionUseCase`, `TodoSection.custom()` factory |
+| FR-021: Position relative to date-based | `nextSectionId` linked list in TodoSection |
+| FR-022: Date-based ordered chronologically | `dateRange.start` sorting in ordering algorithm |
+| FR-023: Custom sections between date-based | Ordering algorithm inserts CUSTOM after anchor |
+| FR-024: Persist ordering | `nextSectionId` stored in SQLDelight |
+| FR-025: Long-press drag-and-drop | `DraggableSectionHeader` with pointer input |
+| FR-026: Animate drag-and-drop | Lift effect (scale + shadow) + smooth repositioning |
+| FR-027: Haptic feedback on date-based | `HapticFeedback` expect/actual + `ToastMessage` |
+| FR-028: Rename custom sections | `RenameSectionUseCase` |
+| FR-029: Delete custom sections | `DeleteSectionUseCase` with cascade |
