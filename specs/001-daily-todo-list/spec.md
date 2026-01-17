@@ -79,7 +79,7 @@ As a user, I want to create new day sections by tapping a "+" button after any e
 4. **Given** "Today" and "Weekend" exist, **When** the user taps the "+" button after "Weekend", **Then** the first suggestion is "Monday" (the day after Weekend ends)
 5. **Given** "Today" and "Tomorrow" exist consecutively, **When** viewing after "Today", **Then** no "+" button appears (no gap exists between Today and Tomorrow)
 6. **Given** a multi-day range like "Weekend", **When** it is created, **Then** tasks added to it apply to that entire range (Saturday and Sunday)
-7. **Given** a suggestion is selected, **When** confirmed, **Then** the new day section appears in chronological order and the suggestion list collapses back to the "+" button
+7. **Given** a suggestion is selected, **When** confirmed, **Then** the new day section appears in chronological order, the suggestion list collapses, and if no available days remain after that section the "+" button disappears completely
 8. **Given** the suggestion list is expanded, **When** the user taps outside of it, **Then** it collapses back to the "+" button with a smooth animation
 
 ---
@@ -108,7 +108,7 @@ As a user, I want only days that have tasks to be visible in my list, so the int
 - What happens if a "Weekend" section already has tasks and Saturday arrives? (Assumption: Weekend behaves as a single section until it passes completely)
 - How are tasks ordered within a day? (Assumption: Incomplete tasks maintain creation order; completed tasks fall to bottom in completion order)
 - What happens when suggestions are expanded and user scrolls the list? (Assumption: Suggestion list collapses on scroll)
-- What if all possible future days already have sections? (Assumption: "+" button still appears but shows "no more days to add" or similar message)
+- What if all possible future days already have sections? (Assumption: "+" button does not appear when there are no available days to add)
 
 ## Requirements *(mandatory)*
 
