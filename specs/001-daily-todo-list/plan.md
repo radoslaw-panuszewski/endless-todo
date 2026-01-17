@@ -59,17 +59,27 @@ composeApp/
 │   │   ├── App.kt                          # Entry point, existing
 │   │   ├── domain/                         # Domain layer (DDD)
 │   │   │   ├── model/
-│   │   │   │   ├── TodoItem.kt             # Todo item entity
-│   │   │   │   ├── TodoSection.kt          # Section entity (day-based)
-│   │   │   │   └── DateRange.kt            # Multi-day range value object
+│   │   │   │   ├── TodoSection.kt          # Aggregate Root - owns items
+│   │   │   │   ├── TodoSectionId.kt        # Value object (inline class)
+│   │   │   │   ├── TodoSectionType.kt      # Enum: DATE_BASED, CUSTOM
+│   │   │   │   ├── TodoItem.kt             # Entity within aggregate
+│   │   │   │   ├── TodoItemId.kt           # Value object (inline class)
+│   │   │   │   └── DateRange.kt            # Value object
 │   │   │   ├── service/
-│   │   │   │   ├── TodoService.kt          # Core business logic
 │   │   │   │   └── DateLabelService.kt     # Human-friendly date formatting
 │   │   │   └── repository/
-│   │   │       └── TodoRepository.kt       # Repository interface (port)
+│   │   │       └── TodoSectionRepository.kt # Repository for aggregate root
+│   │   ├── application/                    # Application layer
+│   │   │   └── usecase/
+│   │   │       ├── AddItemToSectionUseCase.kt
+│   │   │       ├── CompleteItemUseCase.kt
+│   │   │       ├── CreateSectionUseCase.kt
+│   │   │       ├── MoveItemBetweenSectionsUseCase.kt
+│   │   │       └── GetAllSectionsUseCase.kt
 │   │   ├── infrastructure/                 # Infrastructure layer
 │   │   │   └── persistence/
-│   │   │       └── LocalTodoRepository.kt  # Storage implementation (adapter)
+│   │   │       ├── SqlDelightTodoSectionRepository.kt
+│   │   │       └── InMemoryTodoSectionRepository.kt
 │   │   └── ui/                             # Presentation layer
 │   │       ├── components/
 │   │       │   ├── TodoItemRow.kt          # Single todo item with checkbox
@@ -90,7 +100,8 @@ composeApp/
 ```
 
 **Structure Decision**: Using existing Kotlin Compose Multiplatform structure with DDD layering:
-- **domain/**: Pure Kotlin, no framework dependencies, contains business logic and repository interfaces
+- **domain/**: Pure Kotlin, no framework dependencies. TodoSection is the aggregate root owning TodoItems.
+- **application/**: Use cases orchestrating aggregate operations
 - **infrastructure/**: Implements domain interfaces with concrete storage solutions
 - **ui/**: Compose components, screens, and ViewModels
 
@@ -100,7 +111,8 @@ composeApp/
 
 | Aspect | Decision | Rationale |
 |--------|----------|-----------|
-| DDD Structure | 3 layers (domain, infrastructure, ui) | User requested DDD principles; aligns with Constitution II (Clean Architecture) |
+| DDD Structure | 4 layers (domain, application, infrastructure, ui) | User requested DDD principles; aligns with Constitution II (Clean Architecture) |
+| Aggregate Root | TodoSection owns TodoItems | Consistency boundary for concurrent modifications; supports future collaboration; enables custom sections |
 | Storage Library | SQLDelight 2.2.1 | Type-safe SQL with queries; minimal footprint (2 deps); see research.md |
 | Animation Approach | Compose built-in animations | No external library needed; Constitution VI compliant |
 
@@ -111,8 +123,8 @@ composeApp/
 | Principle | Status | Design Evidence |
 |-----------|--------|-----------------|
 | I. Clean Code | ✅ PASS | data-model.md defines self-documenting entities with behavior methods |
-| II. Clean Architecture | ✅ PASS | TodoRepository interface in domain/; SqlDelightTodoRepository in infrastructure/ |
-| III. Mock-Free Testing | ✅ PASS | InMemoryTodoRepository fake defined; tests use real Flow behavior |
+| II. Clean Architecture | ✅ PASS | TodoSectionRepository interface in domain/; SqlDelightTodoSectionRepository in infrastructure/ |
+| III. Mock-Free Testing | ✅ PASS | InMemoryTodoSectionRepository fake defined; tests use real Flow behavior |
 | IV. No Unit Tests | ✅ PASS | Tests through ViewModel entrypoints only (see quickstart.md) |
 | V. Behavioral Testing | ✅ PASS | Test assertions on uiState.value.sections, not internal state |
 | VI. Minimal Dependencies | ✅ PASS | Only 3 new deps: SQLDelight runtime, driver, kotlinx-datetime (all justified) |

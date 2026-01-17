@@ -111,9 +111,35 @@ Draw checkmark path progressively in Canvas, with two-segment animation (short l
 
 ## 3. DDD Architecture
 
-### Decision: Lightweight DDD with Clean Architecture
+### Decision: DDD with TodoSection as Aggregate Root
 
 Three layers with clear dependency direction: UI → Application → Domain ← Infrastructure
+
+**Key Design Decision**: TodoSection is the Aggregate Root, not a read model.
+
+### Why TodoSection as Aggregate Root
+
+1. **Consistency Boundary**: When multiple users collaborate (future), concurrent modifications to items within a section must be consistent
+2. **Persistence Requirement**: Custom sections like "In my free time" or "During Christmas" need to be persisted
+3. **Ownership Semantics**: TodoItems belong to a section and cannot exist independently
+4. **Transaction Boundary**: All item operations (add, complete, move) happen through the section
+
+### Aggregate Pattern
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    TodoSection                              │
+│                  (Aggregate Root)                           │
+│  ┌────────────────────────────────────────────────────────┐ │
+│  │ Consistency boundary for concurrent modifications      │ │
+│  │                                                        │ │
+│  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐ │ │
+│  │  │  TodoItem    │  │  TodoItem    │  │  TodoItem    │ │ │
+│  │  │  (Entity)    │  │  (Entity)    │  │  (Entity)    │ │ │
+│  │  └──────────────┘  └──────────────┘  └──────────────┘ │ │
+│  └────────────────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────────────────┘
+```
 
 ### Package Structure
 
@@ -121,24 +147,29 @@ Three layers with clear dependency direction: UI → Application → Domain ← 
 composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/
 ├── domain/                          # Pure Kotlin, no framework deps
 │   ├── model/
-│   │   ├── TodoItem.kt              # Entity
+│   │   ├── TodoSection.kt           # Aggregate Root
+│   │   ├── TodoSectionId.kt         # Value object (inline class)
+│   │   ├── TodoSectionType.kt       # Enum: DATE_BASED, CUSTOM
+│   │   ├── TodoItem.kt              # Entity (within aggregate)
 │   │   ├── TodoItemId.kt            # Value object (inline class)
 │   │   └── DateRange.kt             # Value object
 │   ├── repository/
-│   │   └── TodoRepository.kt        # Interface (port)
+│   │   └── TodoSectionRepository.kt # Interface (port) - sections only
 │   └── service/
-│       └── TodoSectionFactory.kt    # Groups items into sections
+│       └── DateLabelService.kt      # Human-friendly date formatting
 │
 ├── application/                     # Use cases, orchestration
 │   └── usecase/
-│       ├── AddTodoUseCase.kt
-│       ├── CompleteTodoUseCase.kt
-│       └── GetTodoSectionsUseCase.kt
+│       ├── AddItemToSectionUseCase.kt
+│       ├── CompleteItemUseCase.kt
+│       ├── CreateSectionUseCase.kt
+│       ├── MoveItemBetweenSectionsUseCase.kt
+│       └── GetAllSectionsUseCase.kt
 │
 ├── infrastructure/                  # External concerns
 │   └── persistence/
-│       ├── SqlDelightTodoRepository.kt  # Repository impl
-│       └── InMemoryTodoRepository.kt    # For tests/previews
+│       ├── SqlDelightTodoSectionRepository.kt
+│       └── InMemoryTodoSectionRepository.kt
 │
 └── ui/                              # Presentation
     ├── viewmodel/
@@ -153,39 +184,55 @@ composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/
         └── DaySuggestionPicker.kt
 ```
 
-### Entity Design
+### Aggregate Design
 
 ```kotlin
-// TodoItem - Entity with identity
-data class TodoItem(
-    val id: TodoItemId = TodoItemId(),
-    val title: String,
-    val isCompleted: Boolean = false,
-    val dateRange: DateRange,
-    val createdAt: Instant = Clock.System.now()
-) {
-    init { require(title.isNotBlank()) { "Title cannot be blank" } }
-    
-    fun complete(): TodoItem = copy(isCompleted = true)
-    fun uncomplete(): TodoItem = copy(isCompleted = false)
-}
-
-// DateRange - Value Object
-data class DateRange(
-    val start: LocalDate,
-    val endInclusive: LocalDate
-) {
-    val isSingleDay: Boolean get() = start == endInclusive
-    fun contains(date: LocalDate): Boolean = date in start..endInclusive
-}
-
-// TodoSection - Read model (NOT persisted)
+// TodoSection - Aggregate Root
 data class TodoSection(
-    val dateRange: DateRange,
-    val displayName: String,  // "Today", "Weekend", etc.
-    val items: List<TodoItem>
-)
+    val id: TodoSectionId,
+    val name: String,
+    val dateRange: DateRange?,        // Null for dateless custom sections
+    val type: TodoSectionType,        // DATE_BASED or CUSTOM
+    val items: List<TodoItem>,        // Owned entities
+    val sortOrder: Int,
+    val createdAt: Instant
+) {
+    // All item mutations go through the aggregate
+    fun addItem(title: String): TodoSection
+    fun removeItem(itemId: TodoItemId): TodoSection
+    fun completeItem(itemId: TodoItemId): TodoSection
+    fun uncompleteItem(itemId: TodoItemId): TodoSection
+}
+
+// TodoItem - Entity within aggregate (no direct repository access)
+data class TodoItem(
+    val id: TodoItemId,
+    val title: String,
+    val isCompleted: Boolean,
+    val sortOrder: Int,
+    val createdAt: Instant
+) {
+    // Methods are internal - only callable by TodoSection
+    internal fun complete(): TodoItem
+    internal fun uncomplete(): TodoItem
+}
 ```
+
+### Repository Pattern
+
+**Single repository for the aggregate root only:**
+
+```kotlin
+interface TodoSectionRepository {
+    suspend fun getAll(): List<TodoSection>
+    suspend fun getById(id: TodoSectionId): TodoSection?
+    suspend fun save(section: TodoSection)
+    suspend fun delete(id: TodoSectionId)
+    fun observeAll(): Flow<List<TodoSection>>
+}
+```
+
+No `TodoItemRepository` - items are always loaded/saved with their owning section.
 
 ### Dependency Injection Without Framework
 
@@ -193,17 +240,21 @@ Manual constructor injection with composition root:
 
 ```kotlin
 class AppDependencies(private val database: AppDatabase) {
-    val todoRepository: TodoRepository by lazy { SqlDelightTodoRepository(database) }
-    val sectionFactory by lazy { TodoSectionFactory() }
+    val sectionRepository: TodoSectionRepository by lazy { 
+        SqlDelightTodoSectionRepository(database) 
+    }
+    val dateLabelService by lazy { DateLabelService() }
     
-    val addTodoUseCase by lazy { AddTodoUseCase(todoRepository) }
-    val completeTodoUseCase by lazy { CompleteTodoUseCase(todoRepository) }
-    val getTodoSectionsUseCase by lazy { GetTodoSectionsUseCase(todoRepository, sectionFactory) }
+    val addItemUseCase by lazy { AddItemToSectionUseCase(sectionRepository) }
+    val completeItemUseCase by lazy { CompleteItemUseCase(sectionRepository) }
+    val createSectionUseCase by lazy { CreateSectionUseCase(sectionRepository) }
+    val getAllSectionsUseCase by lazy { GetAllSectionsUseCase(sectionRepository, dateLabelService) }
     
     fun todoListViewModel() = TodoListViewModel(
-        getTodoSections = getTodoSectionsUseCase,
-        addTodo = addTodoUseCase,
-        completeTodo = completeTodoUseCase
+        getAllSections = getAllSectionsUseCase,
+        addItem = addItemUseCase,
+        completeItem = completeItemUseCase,
+        createSection = createSectionUseCase
     )
 }
 ```
@@ -212,25 +263,27 @@ class AppDependencies(private val database: AppDatabase) {
 
 1. **Fake Repository** (not mock):
    ```kotlin
-   class FakeTodoRepository : TodoRepository {
-       private val items = MutableStateFlow<Map<TodoItemId, TodoItem>>(emptyMap())
-       // ... implement interface methods using in-memory map
+   class FakeTodoSectionRepository : TodoSectionRepository {
+       private val sections = MutableStateFlow<Map<TodoSectionId, TodoSection>>(emptyMap())
+       // ... implement interface methods
    }
    ```
 
 2. **Test through ViewModel** (entrypoint):
    ```kotlin
    @Test
-   fun `completing todo marks it as completed`() = runTest {
-       val todo = TodoItem(title = "Test", dateRange = DateRange.singleDay(today))
-       repository.givenTodos(todo)
+   fun `completing item marks it as completed in section`() = runTest {
+       val section = TodoSection.dateBased("Today", DateRange.singleDay(today), sortOrder = 0)
+           .addItem("Test task")
+       repository.givenSections(section)
        val viewModel = createViewModel()
        
-       viewModel.onToggleComplete(todo.id)
+       val itemId = viewModel.uiState.value.sections.first().items.first().id
+       viewModel.onToggleComplete(section.id, itemId)
        advanceUntilIdle()
        
-       val item = viewModel.uiState.value.sections.flatMap { it.items }.find { it.id == todo.id }
-       assertTrue(item?.isCompleted == true)
+       val item = viewModel.uiState.value.sections.first().items.first()
+       assertTrue(item.isCompleted)
    }
    ```
 
@@ -240,13 +293,13 @@ class AppDependencies(private val database: AppDatabase) {
 
 | Pattern | Use? | Reason |
 |---------|------|--------|
-| Entity | ✅ | `TodoItem` has identity and lifecycle |
-| Value Object | ✅ | `DateRange`, `TodoItemId` |
-| Repository Interface | ✅ | Enables testing with fakes |
-| Domain Service | ✅ | `TodoSectionFactory` for grouping |
-| Use Cases | ✅ | Orchestrate domain operations |
-| Aggregate Root | ❌ | No complex invariants |
-| Domain Events | ❌ | No event sourcing needed |
+| Aggregate Root | ✅ | `TodoSection` is consistency boundary for items |
+| Entity | ✅ | `TodoItem` has identity within aggregate |
+| Value Object | ✅ | `DateRange`, `TodoSectionId`, `TodoItemId` |
+| Repository Interface | ✅ | For aggregate root only (TodoSectionRepository) |
+| Domain Service | ✅ | `DateLabelService` for display name generation |
+| Use Cases | ✅ | Orchestrate aggregate operations |
+| Domain Events | ❌ | No event sourcing needed (yet) |
 | CQRS | ❌ | Single data model sufficient |
 
 ---

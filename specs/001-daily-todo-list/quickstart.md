@@ -1,7 +1,8 @@
 # Quickstart: Daily Todo List
 
 **Feature**: 001-daily-todo-list  
-**Date**: 2026-01-17
+**Date**: 2026-01-17  
+**Updated**: 2026-01-17 - TodoSection as Aggregate Root
 
 ## Prerequisites
 
@@ -61,30 +62,57 @@ sqldelight {
 
 Create directory: `composeApp/src/commonMain/sqldelight/dev/panuszewski/endlesstodo/`
 
-**TodoItem.sq**:
+**Schema.sq**:
 ```sql
-CREATE TABLE TodoItemEntity (
+-- TodoSection table (Aggregate Root)
+CREATE TABLE TodoSectionEntity (
     id TEXT NOT NULL PRIMARY KEY,
-    title TEXT NOT NULL,
-    isCompleted INTEGER NOT NULL DEFAULT 0,
-    startDate TEXT NOT NULL,
-    endDate TEXT NOT NULL,
+    name TEXT NOT NULL,
+    startDate TEXT,
+    endDate TEXT,
+    type TEXT NOT NULL,
+    sortOrder INTEGER NOT NULL,
     createdAt TEXT NOT NULL
 );
 
-CREATE INDEX idx_todo_dates ON TodoItemEntity(startDate, endDate);
+CREATE INDEX idx_section_sort ON TodoSectionEntity(sortOrder);
 
-selectAll:
-SELECT * FROM TodoItemEntity ORDER BY isCompleted ASC, createdAt ASC;
+-- TodoItem table (owned by TodoSection)
+CREATE TABLE TodoItemEntity (
+    id TEXT NOT NULL PRIMARY KEY,
+    sectionId TEXT NOT NULL,
+    title TEXT NOT NULL,
+    isCompleted INTEGER NOT NULL DEFAULT 0,
+    sortOrder INTEGER NOT NULL,
+    createdAt TEXT NOT NULL,
+    FOREIGN KEY (sectionId) REFERENCES TodoSectionEntity(id) ON DELETE CASCADE
+);
 
-selectById:
-SELECT * FROM TodoItemEntity WHERE id = ?;
+CREATE INDEX idx_item_section ON TodoItemEntity(sectionId);
 
-upsert:
-INSERT OR REPLACE INTO TodoItemEntity(id, title, isCompleted, startDate, endDate, createdAt)
+-- Section queries
+selectAllSections:
+SELECT * FROM TodoSectionEntity ORDER BY sortOrder ASC;
+
+selectSectionById:
+SELECT * FROM TodoSectionEntity WHERE id = ?;
+
+upsertSection:
+INSERT OR REPLACE INTO TodoSectionEntity(id, name, startDate, endDate, type, sortOrder, createdAt)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+deleteSectionById:
+DELETE FROM TodoSectionEntity WHERE id = ?;
+
+-- Item queries (always scoped to section)
+selectItemsBySection:
+SELECT * FROM TodoItemEntity WHERE sectionId = ? ORDER BY isCompleted ASC, sortOrder ASC;
+
+upsertItem:
+INSERT OR REPLACE INTO TodoItemEntity(id, sectionId, title, isCompleted, sortOrder, createdAt)
 VALUES (?, ?, ?, ?, ?, ?);
 
-deleteById:
+deleteItemById:
 DELETE FROM TodoItemEntity WHERE id = ?;
 ```
 
@@ -94,23 +122,27 @@ DELETE FROM TodoItemEntity WHERE id = ?;
 composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/
 ├── domain/
 │   ├── model/
+│   │   ├── TodoSection.kt           # Aggregate Root
+│   │   ├── TodoSectionId.kt
+│   │   ├── TodoSectionType.kt
+│   │   ├── TodoItem.kt              # Entity within aggregate
 │   │   ├── TodoItemId.kt
-│   │   ├── DateRange.kt
-│   │   ├── TodoItem.kt
-│   │   └── TodoSection.kt
+│   │   └── DateRange.kt
 │   ├── repository/
-│   │   └── TodoRepository.kt
+│   │   └── TodoSectionRepository.kt # Repository for aggregate root only
 │   └── service/
-│       └── TodoSectionFactory.kt
+│       └── DateLabelService.kt
 ├── application/
 │   └── usecase/
-│       ├── AddTodoUseCase.kt
-│       ├── CompleteTodoUseCase.kt
-│       └── GetTodoSectionsUseCase.kt
+│       ├── AddItemToSectionUseCase.kt
+│       ├── CompleteItemUseCase.kt
+│       ├── CreateSectionUseCase.kt
+│       ├── MoveItemBetweenSectionsUseCase.kt
+│       └── GetAllSectionsUseCase.kt
 ├── infrastructure/
 │   ├── persistence/
-│   │   ├── SqlDelightTodoRepository.kt
-│   │   └── InMemoryTodoRepository.kt
+│   │   ├── SqlDelightTodoSectionRepository.kt
+│   │   └── InMemoryTodoSectionRepository.kt
 │   └── di/
 │       └── AppDependencies.kt
 └── ui/
@@ -166,13 +198,32 @@ After modifying `.sq` files:
 
 | File | Purpose |
 |------|---------|
-| `domain/model/TodoItem.kt` | Core entity with business rules |
-| `domain/repository/TodoRepository.kt` | Repository interface (port) |
-| `infrastructure/persistence/SqlDelightTodoRepository.kt` | SQLDelight implementation |
-| `domain/service/TodoSectionFactory.kt` | Groups items into day sections |
+| `domain/model/TodoSection.kt` | Aggregate root - owns TodoItems, enforces consistency |
+| `domain/model/TodoItem.kt` | Entity within aggregate - accessed only through section |
+| `domain/repository/TodoSectionRepository.kt` | Repository interface for aggregate root |
+| `infrastructure/persistence/SqlDelightTodoSectionRepository.kt` | SQLDelight implementation |
+| `domain/service/DateLabelService.kt` | Human-friendly date label generation |
 | `ui/viewmodel/TodoListViewModel.kt` | UI state management |
 | `ui/screen/TodoListScreen.kt` | Main scrollable list |
 | `ui/component/AnimatedCheckbox.kt` | Satisfying checkbox animation |
+
+## Aggregate Pattern Quick Reference
+
+```kotlin
+// All item operations go through the aggregate root
+val section = repository.getById(sectionId)
+
+// Add item
+val updated = section.addItem("Buy milk")
+repository.save(updated)
+
+// Complete item
+val updated = section.completeItem(itemId)
+repository.save(updated)
+
+// WRONG: Never access items directly
+// val item = itemRepository.getById(itemId)  // No such repository!
+```
 
 ## Constitution Compliance Checklist
 
@@ -181,8 +232,9 @@ Before submitting code, verify:
 - [ ] No inline comments (except JavaDoc on public interfaces)
 - [ ] Private methods in top-to-bottom call order
 - [ ] Domain layer has no infrastructure imports
-- [ ] Tests use FakeTodoRepository, not mocks
-- [ ] Tests assert on observable behavior, not internal state
+- [ ] Tests use InMemoryTodoSectionRepository, not mocks
+- [ ] Tests assert on observable behavior (uiState), not internal state
+- [ ] All item operations go through TodoSection aggregate
 - [ ] All animations maintain 60fps (test on real device)
 - [ ] New dependencies justified in PR description
 
