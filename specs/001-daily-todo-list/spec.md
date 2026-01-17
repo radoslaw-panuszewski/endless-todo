@@ -40,10 +40,11 @@ As a user, I want to quickly add new tasks to any day section by tapping a "+" b
 **Acceptance Scenarios**:
 
 1. **Given** a day section header is displayed, **When** viewing the header, **Then** a subtle "+" button appears next to the header text
-2. **Given** the "+" button next to a header is tapped, **When** the animation completes, **Then** an inline text field appears below the header with keyboard focus
-3. **Given** the inline text field is visible, **When** the user types a task title and presses Enter/Return, **Then** the task is added to that day's list and the text field clears for another entry
-4. **Given** the inline text field is visible, **When** the user taps outside the field or presses Escape, **Then** the text field collapses with a smooth animation
-5. **Given** the inline text field has text, **When** the user submits the task, **Then** the new task animates into the list at the appropriate position (above completed tasks)
+2. **Given** the "+" button next to a header is tapped, **When** the animation completes, **Then** an inline text field appears below the header with keyboard focus, and the "+" button rotates into an "X" button
+3. **Given** the inline text field is visible, **When** the user types a task title and presses Enter/Return, **Then** the task is added to that day's list, the text field collapses, and the "X" rotates back into a "+" button
+4. **Given** the inline text field is visible, **When** the user taps the "X" button, **Then** the text field collapses with a smooth animation and the "X" rotates back into a "+" button
+5. **Given** the inline text field is visible, **When** the user taps outside the field or presses Escape, **Then** the text field collapses with a smooth animation and the "X" rotates back into a "+" button
+6. **Given** the inline text field has text, **When** the user submits the task, **Then** the new task animates into the list at the appropriate position (above completed tasks)
 
 ---
 
@@ -142,9 +143,9 @@ As a user, I want only days that have tasks to be visible in my list, so the int
 - **FR-001**: System MUST display TODO items in a vertically scrollable list
 - **FR-002**: System MUST group tasks by day with each day as a distinct visual section
 - **FR-003**: System MUST display a "+" button next to each section header to add new tasks
-- **FR-004**: System MUST reveal an inline text field when the header "+" button is tapped
+- **FR-004**: System MUST reveal an inline text field when the header "+" button is tapped, with the "+" rotating into an "X" button
 - **FR-005**: System MUST add a new task to the section when user submits text via Enter/Return
-- **FR-006**: System MUST collapse the inline text field when user taps outside or presses Escape
+- **FR-006**: System MUST collapse the inline text field and rotate "X" back to "+" when user taps the "X" button, taps outside, or presses Escape
 - **FR-007**: System MUST display human-friendly day names following the naming rules:
   - "Today", "Tomorrow", "The day after tomorrow" for current/next 2 days
   - "Yesterday", "The day before yesterday" for previous 2 days
