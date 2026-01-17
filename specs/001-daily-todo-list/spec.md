@@ -109,7 +109,46 @@ As a user, I want to create new day sections by tapping a "+" button after any e
 
 ---
 
-### User Story 6 - Only Show Days with Content (Priority: P3)
+### User Story 6 - Create Custom Sections (Priority: P2)
+
+As a user, I want to create custom sections without specific dates (like "In my free time" or "Someday") so that I can organize tasks that don't have a specific deadline but still need to be tracked.
+
+**Why this priority**: Custom sections expand the app's utility beyond date-based planning, allowing users to organize tasks that don't fit into specific days. This is essential for comprehensive task management.
+
+**Independent Test**: Can be tested by creating a custom section, adding tasks to it, and verifying it persists and displays correctly.
+
+**Acceptance Scenarios**:
+
+1. **Given** the user is viewing the todo list, **When** they tap a "+" button for adding sections, **Then** they see an option to create a "Custom Section" alongside date suggestions
+2. **Given** the user selects "Custom Section", **When** the selection is confirmed, **Then** an inline text field appears for entering the section name
+3. **Given** the user enters a section name and confirms, **When** the section is created, **Then** the custom section appears in the list and persists across app restarts
+4. **Given** a custom section exists, **When** viewing the section header, **Then** it displays the user-provided name (not a date-derived name)
+5. **Given** a custom section exists, **When** the user taps the "+" button next to its header, **Then** they can add tasks to it just like date-based sections
+
+---
+
+### User Story 7 - Position Custom Sections (Priority: P2)
+
+As a user, I want to position my custom sections relative to date-based sections so that I can organize my view in a way that makes sense for my workflow (e.g., "In my free time" appears after "Today").
+
+**Why this priority**: Positioning custom sections is essential for usability - without it, custom sections would appear in an arbitrary order, making the list confusing.
+
+**Independent Test**: Can be tested by creating multiple custom sections and positioning them between date-based sections, verifying the order persists.
+
+**Acceptance Scenarios**:
+
+1. **Given** a custom section is created via the "+" button after "Today", **When** the section is created, **Then** it is automatically positioned right after "Today" (where the "+" button was)
+2. **Given** custom sections exist, **When** viewing the list, **Then** date-based sections appear in chronological order by their date range
+3. **Given** a custom section is positioned after "Today", **When** viewing the list, **Then** the custom section appears immediately after "Today" and before the next date-based section (e.g., "Tomorrow")
+4. **Given** a custom section "A" exists after "Today", **When** the user creates another custom section via the "+" button after "Today", **Then** the new section is inserted between "Today" and "A", pushing "A" down
+5. **Given** a custom section exists, **When** the user long-presses on its header, **Then** the section visually lifts up and can be dragged to a new position with a smooth animation
+6. **Given** a custom section is being dragged, **When** the user drops it between other sections, **Then** it animates into its new position and the ordering persists
+7. **Given** a date-based section exists, **When** the user long-presses on its header, **Then** haptic feedback is triggered and a brief pop-up message appears saying "Date sections can't be moved"
+8. **Given** sections are reordered, **When** the app is restarted, **Then** the custom order persists
+
+---
+
+### User Story 8 - Only Show Days with Content (Priority: P3)
 
 As a user, I want only days that have tasks to be visible in my list, so the interface stays clean and focused on what matters.
 
@@ -135,6 +174,9 @@ As a user, I want only days that have tasks to be visible in my list, so the int
 - How are tasks ordered within a day? (Assumption: Incomplete tasks maintain creation order; completed tasks fall to bottom in completion order)
 - What happens when suggestions are expanded and user scrolls the list? (Assumption: Suggestion list collapses on scroll)
 - What if all possible future days already have sections? (Assumption: "+" button does not appear when there are no available days to add)
+- Can custom sections be deleted? (Assumption: Yes, custom sections can be deleted, which also removes their tasks)
+- What happens if a custom section has the same name as another? (Assumption: Duplicate names are allowed - sections are identified by ID, not name)
+- Can custom sections be renamed? (Assumption: Yes, users can rename custom sections after creation)
 
 ## Requirements *(mandatory)*
 
@@ -165,21 +207,36 @@ As a user, I want only days that have tasks to be visible in my list, so the int
 - **FR-017**: System MUST hide day sections that have no tasks (except "Today" on first login)
 - **FR-018**: System MUST maintain smooth 60fps animations for all transitions
 - **FR-019**: System MUST preserve task data across app restarts
+- **FR-020**: System MUST allow users to create custom sections without dates (e.g., "In my free time", "Someday")
+- **FR-021**: System MUST allow users to position custom sections relative to date-based sections
+- **FR-022**: System MUST order date-based sections chronologically by their date range start
+- **FR-023**: System MUST display custom sections between date-based sections according to user-defined positioning
+- **FR-024**: System MUST persist custom section ordering across app restarts
+- **FR-025**: System MUST allow custom sections to be repositioned via long-press drag-and-drop on the section header
+- **FR-026**: System MUST animate the drag-and-drop reordering with a lift effect and smooth movement
+- **FR-027**: System MUST provide haptic feedback and display a brief message when user attempts to long-press drag a date-based section
+- **FR-028**: System MUST allow custom sections to be renamed
+- **FR-029**: System MUST allow custom sections to be deleted (cascading to their tasks)
 
 ### Key Entities
 
-- **Todo Item**: Represents a single task. Attributes: title, completion status, creation timestamp, assigned day/range
-- **Day Section**: A grouping of tasks for a specific day or date range. Attributes: date or date range, display name, list of todo items
-- **Multi-Day Range**: A special day section spanning multiple consecutive days (e.g., Weekend = Saturday + Sunday). Attributes: start date, end date, display name
+- **Todo Item**: Represents a single task. Attributes: title, completion status, creation timestamp, sort order within section
+- **Day Section (DATE_BASED)**: A grouping of tasks for a specific day or date range. Attributes: date range, display name (computed from date), list of todo items. Ordered chronologically by date range start.
+- **Custom Section (CUSTOM)**: A user-created grouping of tasks without dates. Attributes: user-provided name, list of todo items, positioning relative to other sections. Ordered by user-defined positioning via linked list.
+- **Multi-Day Range**: A special date-based section spanning multiple consecutive days (e.g., Weekend = Saturday + Sunday). Attributes: start date, end date, display name
 
 ## Assumptions
 
-- Tasks within a day are ordered by creation time (incomplete) then completion time (complete)
+- Tasks within a section are ordered by creation time (incomplete) then completion time (complete)
 - The app refreshes day labels when returning from background
 - "Weekend" refers to Saturday and Sunday
 - "Next week" refers to the following Monday through Sunday
 - Empty day sections (except initial "Today") are automatically hidden
 - Task persistence is local to the device (no cloud sync in this feature scope)
+- Custom sections can have duplicate names (identified by unique ID)
+- Custom sections can be renamed and deleted by users
+- Custom section positioning is maintained via a linked list structure pointing to the next custom section in the chain
+- Date-based sections are always ordered chronologically; custom sections are inserted between them based on user-defined positioning
 
 ## Success Criteria *(mandatory)*
 
@@ -193,3 +250,6 @@ As a user, I want only days that have tasks to be visible in my list, so the int
 - **SC-006**: The app feels responsive with no perceptible lag when scrolling through 100+ tasks
 - **SC-007**: The "+" button expansion animation feels smooth and natural
 - **SC-008**: Users understand they can only add days after existing ones without needing instructions
+- **SC-009**: Users can create a custom section and add their first task in under 10 seconds
+- **SC-010**: Custom section positioning persists correctly after app restart (100% reliability)
+- **SC-011**: Users intuitively understand how to reposition custom sections without instructions
