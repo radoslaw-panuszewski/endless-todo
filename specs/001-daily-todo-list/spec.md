@@ -5,6 +5,12 @@
 **Status**: Draft  
 **Input**: User description: "Scrollable TODO list with day-based sections, satisfying completion animations, and intelligent day suggestions"
 
+## Clarifications
+
+### Session 2026-01-17
+
+- Q: How do users create new tasks? → A: "+" button next to section header reveals inline text field
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - View and Manage Today's Tasks (Priority: P1)
@@ -23,7 +29,25 @@ As a user, I want to see my TODO items for today in a beautifully designed scrol
 
 ---
 
-### User Story 2 - Complete Tasks with Satisfying Feedback (Priority: P1)
+### User Story 2 - Create New Tasks (Priority: P1)
+
+As a user, I want to quickly add new tasks to any day section by tapping a "+" button next to the section header, so I can capture my todos with minimal friction.
+
+**Why this priority**: Task creation is a core action - users cannot use the app without being able to add tasks. This completes the basic CRUD for the MVP.
+
+**Independent Test**: Can be tested by tapping the "+" next to a section header, typing a task title, and verifying it appears in the list.
+
+**Acceptance Scenarios**:
+
+1. **Given** a day section header is displayed, **When** viewing the header, **Then** a subtle "+" button appears next to the header text
+2. **Given** the "+" button next to a header is tapped, **When** the animation completes, **Then** an inline text field appears below the header with keyboard focus
+3. **Given** the inline text field is visible, **When** the user types a task title and presses Enter/Return, **Then** the task is added to that day's list and the text field clears for another entry
+4. **Given** the inline text field is visible, **When** the user taps outside the field or presses Escape, **Then** the text field collapses with a smooth animation
+5. **Given** the inline text field has text, **When** the user submits the task, **Then** the new task animates into the list at the appropriate position (above completed tasks)
+
+---
+
+### User Story 3 - Complete Tasks with Satisfying Feedback (Priority: P1)
 
 As a user, I want marking a task as complete to feel deeply satisfying, with smooth animations that make the checkbox tick appear and the item gracefully fall to the bottom of the day's list.
 
@@ -40,7 +64,7 @@ As a user, I want marking a task as complete to feel deeply satisfying, with smo
 
 ---
 
-### User Story 3 - Human-Friendly Day Headers (Priority: P2)
+### User Story 4 - Human-Friendly Day Headers (Priority: P2)
 
 As a user, I want day sections to have intuitive, human-friendly names so I can quickly understand when tasks are scheduled without mental date math.
 
@@ -63,7 +87,7 @@ As a user, I want day sections to have intuitive, human-friendly names so I can 
 
 ---
 
-### User Story 4 - Create New Day Sections (Priority: P2)
+### User Story 5 - Create New Day Sections (Priority: P2)
 
 As a user, I want to create new day sections by tapping a "+" button after any existing day and selecting from intelligent suggestions, so I can plan tasks for future days without manually entering dates.
 
@@ -84,7 +108,7 @@ As a user, I want to create new day sections by tapping a "+" button after any e
 
 ---
 
-### User Story 5 - Only Show Days with Content (Priority: P3)
+### User Story 6 - Only Show Days with Content (Priority: P3)
 
 As a user, I want only days that have tasks to be visible in my list, so the interface stays clean and focused on what matters.
 
@@ -117,25 +141,29 @@ As a user, I want only days that have tasks to be visible in my list, so the int
 
 - **FR-001**: System MUST display TODO items in a vertically scrollable list
 - **FR-002**: System MUST group tasks by day with each day as a distinct visual section
-- **FR-003**: System MUST display human-friendly day names following the naming rules:
+- **FR-003**: System MUST display a "+" button next to each section header to add new tasks
+- **FR-004**: System MUST reveal an inline text field when the header "+" button is tapped
+- **FR-005**: System MUST add a new task to the section when user submits text via Enter/Return
+- **FR-006**: System MUST collapse the inline text field when user taps outside or presses Escape
+- **FR-007**: System MUST display human-friendly day names following the naming rules:
   - "Today", "Tomorrow", "The day after tomorrow" for current/next 2 days
   - "Yesterday", "The day before yesterday" for previous 2 days
   - Weekday names (e.g., "Wednesday") for 3-7 days in the future
   - "Last [weekday]" for 3-7 days in the past
   - "Month, Dayth" format for dates beyond a week
   - Year included for dates in different years
-- **FR-004**: System MUST animate task completion with a checkbox tick animation
-- **FR-005**: System MUST move completed tasks to the bottom of their day section with a smooth falling animation
-- **FR-006**: System MUST allow toggling task completion status (complete/incomplete)
-- **FR-007**: System MUST support multi-day ranges (e.g., "Weekend", "Next week") as single sections
-- **FR-008**: System MUST display a subtle "+" button after each day section only if there are available days between it and the next section (or no next section exists)
-- **FR-009**: System MUST expand the "+" button into a horizontal suggestion list with a smooth animation when tapped
-- **FR-010**: System MUST only allow adding new day sections AFTER existing ones (not before)
-- **FR-011**: System MUST show day suggestions starting from the next day after the current section, excluding days that already have sections
-- **FR-012**: System MUST collapse the suggestion list back to "+" button when a selection is made or user taps outside
-- **FR-013**: System MUST hide day sections that have no tasks (except "Today" on first login)
-- **FR-014**: System MUST maintain smooth 60fps animations for all transitions
-- **FR-015**: System MUST preserve task data across app restarts
+- **FR-008**: System MUST animate task completion with a checkbox tick animation
+- **FR-009**: System MUST move completed tasks to the bottom of their day section with a smooth falling animation
+- **FR-010**: System MUST allow toggling task completion status (complete/incomplete)
+- **FR-011**: System MUST support multi-day ranges (e.g., "Weekend", "Next week") as single sections
+- **FR-012**: System MUST display a subtle "+" button after each day section only if there are available days between it and the next section (or no next section exists)
+- **FR-013**: System MUST expand the "+" button into a horizontal suggestion list with a smooth animation when tapped
+- **FR-014**: System MUST only allow adding new day sections AFTER existing ones (not before)
+- **FR-015**: System MUST show day suggestions starting from the next day after the current section, excluding days that already have sections
+- **FR-016**: System MUST collapse the suggestion list back to "+" button when a selection is made or user taps outside
+- **FR-017**: System MUST hide day sections that have no tasks (except "Today" on first login)
+- **FR-018**: System MUST maintain smooth 60fps animations for all transitions
+- **FR-019**: System MUST preserve task data across app restarts
 
 ### Key Entities
 
