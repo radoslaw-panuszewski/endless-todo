@@ -82,6 +82,7 @@ composeApp/
 │   │   │   ├── RenameSectionUseCase.kt
 │   │   │   ├── DeleteSectionUseCase.kt
 │   │   │   ├── MoveItemBetweenSectionsUseCase.kt
+│   │   │   ├── ReorderItemWithinSectionUseCase.kt
 │   │   │   └── GetAllSectionsUseCase.kt
 │   │   ├── infrastructure/                 # Infrastructure layer
 │   │   │   ├── SqlDelightTodoSectionRepository.kt
@@ -92,10 +93,10 @@ composeApp/
 │   │       ├── TodoSectionHeader.kt        # Section header with "+" button
 │   │       ├── DraggableSectionHeader.kt   # Section header with long-press drag
 │   │       ├── InlineTaskInput.kt          # Expandable task input field
-│   │       ├── InlineSectionNameInput.kt   # Input for custom section name
 │   │       ├── DaySuggestionPicker.kt      # Horizontal day/custom suggestion list
 │   │       ├── AnimatedCheckbox.kt         # Satisfying checkbox animation
 │   │       ├── ToastMessage.kt             # Brief popup message component
+│   │       ├── DeleteConfirmationDialog.kt # Confirmation dialog for section deletion
 │   │       ├── TodoListScreen.kt           # Main scrollable list screen
 │   │       └── TodoListViewModel.kt        # UI state management
 │   ├── androidMain/kotlin/dev/panuszewski/endlesstodo/
@@ -157,13 +158,15 @@ composeApp/
 | US-3 | P1 | Complete Tasks with Satisfying Feedback | AnimatedCheckbox, falling animation |
 | US-4 | P2 | Human-Friendly Day Headers | DateLabelService |
 | US-5 | P2 | Create New Day Sections | DaySuggestionPicker, CreateSectionUseCase |
-| US-6 | P2 | Create Custom Sections | InlineSectionNameInput, CreateCustomSectionUseCase |
+| US-6 | P2 | Create Custom Sections | DaySuggestionPicker ("Custom" option), CreateCustomSectionUseCase, inline header editing |
+| US-6b | P2 | Rename Custom Sections | RenameSectionUseCase, tappable header name |
+| US-6c | P2 | Delete Custom Sections | DeleteSectionUseCase, DeleteConfirmationDialog, long-press context menu |
 | US-7 | P2 | Position Custom Sections | DraggableSectionHeader, MoveSectionUseCase, HapticFeedback, ToastMessage |
 | US-8 | P3 | Only Show Days with Content | GetAllSectionsUseCase (filtering) |
 
 ## Key Functional Requirements
 
-### Custom Sections (FR-020 to FR-029)
+### Custom Sections (FR-020 to FR-038)
 
 | Requirement | Implementation |
 |-------------|----------------|

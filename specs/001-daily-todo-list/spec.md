@@ -81,10 +81,12 @@ As a user, I want day sections to have intuitive, human-friendly names so I can 
    - January 19th, 2026 → "The day after tomorrow"
    - January 16th, 2026 → "Yesterday"
    - January 15th, 2026 → "The day before yesterday"
-2. **Given** a day is 3-7 days in the future, **When** viewing its header, **Then** it displays the weekday name (e.g., "Wednesday", "Thursday")
-3. **Given** a day is 3-7 days in the past, **When** viewing its header, **Then** it displays "Last [weekday]" (e.g., "Last Monday", "Last Tuesday")
-4. **Given** a day is more than a week from today, **When** viewing its header, **Then** it displays the date as "Month, Day" (e.g., "January, 25th")
-5. **Given** a day is in a different year, **When** viewing its header, **Then** it includes the year (e.g., "January, 1st, 2027")
+2. **Given** a day is 3-6 days in the future, **When** viewing its header, **Then** it displays the weekday name (e.g., "Wednesday", "Thursday")
+3. **Given** a day is exactly 7 days in the future, **When** viewing its header, **Then** it displays "Next [weekday]" (e.g., "Next Friday")
+4. **Given** a day is 3-6 days in the past, **When** viewing its header, **Then** it displays "Last [weekday]" (e.g., "Last Monday", "Last Tuesday")
+5. **Given** a day is exactly 7 days in the past, **When** viewing its header, **Then** it displays "Last [weekday]" (e.g., "Last Friday")
+6. **Given** a day is more than 7 days from today, **When** viewing its header, **Then** it displays the date as "Month, Day" (e.g., "January, 25th")
+7. **Given** a day is in a different year, **When** viewing its header, **Then** it includes the year (e.g., "January, 1st, 2027")
 
 ---
 
@@ -119,11 +121,41 @@ As a user, I want to create custom sections without specific dates (like "In my 
 
 **Acceptance Scenarios**:
 
-1. **Given** the user is viewing the todo list, **When** they tap a "+" button for adding sections, **Then** they see an option to create a "Custom Section" alongside date suggestions
-2. **Given** the user selects "Custom Section", **When** the selection is confirmed, **Then** an inline text field appears for entering the section name
-3. **Given** the user enters a section name and confirms, **When** the section is created, **Then** the custom section appears in the list and persists across app restarts
-4. **Given** a custom section exists, **When** viewing the section header, **Then** it displays the user-provided name (not a date-derived name)
-5. **Given** a custom section exists, **When** the user taps the "+" button next to its header, **Then** they can add tasks to it just like date-based sections
+1. **Given** the user taps the "+" button after a section, **When** the suggestion list expands, **Then** "Custom" appears as the last suggestion (always present)
+2. **Given** the suggestion list is expanded, **When** the user taps "Custom", **Then** the "+" rotates to "X", the suggestion list collapses, and a new section immediately appears below with an empty header and keyboard focus on the header text field
+3. **Given** the new custom section has keyboard focus, **When** the user types a name and presses Enter/Return, **Then** the section is saved with that name and the "X" rotates back to "+"
+4. **Given** the new custom section has keyboard focus, **When** the user taps the "X" button, **Then** the unsaved section disappears and the "X" rotates back to "+"
+5. **Given** the new custom section has keyboard focus, **When** the user taps outside the section without providing a name, **Then** the unsaved section disappears and the "X" rotates back to "+"
+6. **Given** a custom section exists, **When** viewing the section header, **Then** it displays the user-provided name (not a date-derived name)
+7. **Given** a custom section exists, **When** the user taps the "+" button next to its header, **Then** they can add tasks to it just like date-based sections
+
+---
+
+### User Story 6b - Rename Custom Sections (Priority: P2)
+
+As a user, I want to rename my custom sections so I can update their names as my workflow evolves.
+
+**Acceptance Scenarios**:
+
+1. **Given** a custom section exists, **When** the user taps on the section header name, **Then** the header becomes an editable text field with the current name selected and keyboard focus
+2. **Given** the header is being edited, **When** the user types a new name and presses Enter/Return, **Then** the section is renamed and the text field returns to display mode
+3. **Given** the header is being edited, **When** the user taps outside the text field, **Then** the changes are saved and the text field returns to display mode
+4. **Given** the header is being edited, **When** the user clears the name completely and tries to confirm, **Then** the rename is cancelled and the original name is restored
+5. **Given** a date-based section exists, **When** the user taps on its header name, **Then** nothing happens (date-based sections cannot be renamed)
+
+---
+
+### User Story 6c - Delete Custom Sections (Priority: P2)
+
+As a user, I want to delete custom sections I no longer need so my list stays organized.
+
+**Acceptance Scenarios**:
+
+1. **Given** a custom section exists, **When** the user long-presses on the section header, **Then** a context menu appears with "Delete" option (in addition to drag-to-reorder behavior)
+2. **Given** the delete context menu is shown, **When** the user taps "Delete", **Then** a confirmation dialog appears warning that all tasks in the section will be deleted
+3. **Given** the confirmation dialog is shown, **When** the user confirms deletion, **Then** the section and all its tasks are removed with a smooth collapse animation
+4. **Given** the confirmation dialog is shown, **When** the user cancels, **Then** the dialog closes and nothing is deleted
+5. **Given** a date-based section exists, **When** the user long-presses on its header, **Then** no delete option is shown (only the "Date sections can't be moved" message per US7)
 
 ---
 
@@ -171,12 +203,13 @@ As a user, I want only days that have tasks to be visible in my list, so the int
 - What happens when a task is moved between days? (Assumption: Task moves with appropriate animation to new section)
 - What happens at midnight when "Today" becomes "Yesterday"? (Assumption: Sections relabel appropriately on next app interaction)
 - What happens if a "Weekend" section already has tasks and Saturday arrives? (Assumption: Weekend behaves as a single section until it passes completely)
-- How are tasks ordered within a day? (Assumption: Incomplete tasks maintain creation order; completed tasks fall to bottom in completion order)
+- How are tasks ordered within a day? (Resolved: New tasks appear at top; incomplete tasks can be reordered by user; completed tasks stay at bottom and cannot be reordered - see FR-030 to FR-033)
 - What happens when suggestions are expanded and user scrolls the list? (Assumption: Suggestion list collapses on scroll)
 - What if all possible future days already have sections? (Assumption: "+" button does not appear when there are no available days to add)
-- Can custom sections be deleted? (Assumption: Yes, custom sections can be deleted, which also removes their tasks)
+- Can custom sections be deleted? (Resolved: Yes, with confirmation dialog - see US6c)
 - What happens if a custom section has the same name as another? (Assumption: Duplicate names are allowed - sections are identified by ID, not name)
-- Can custom sections be renamed? (Assumption: Yes, users can rename custom sections after creation)
+- Can custom sections be renamed? (Resolved: Yes, by tapping on header name - see US6b)
+- What if user taps outside while creating a custom section without entering a name? (Resolved: Section is discarded - see US6 scenario 5)
 
 ## Requirements *(mandatory)*
 
@@ -191,9 +224,10 @@ As a user, I want only days that have tasks to be visible in my list, so the int
 - **FR-007**: System MUST display human-friendly day names following the naming rules:
   - "Today", "Tomorrow", "The day after tomorrow" for current/next 2 days
   - "Yesterday", "The day before yesterday" for previous 2 days
-  - Weekday names (e.g., "Wednesday") for 3-7 days in the future
-  - "Last [weekday]" for 3-7 days in the past
-  - "Month, Dayth" format for dates beyond a week
+  - Weekday names (e.g., "Wednesday") for 3-6 days in the future
+  - "Next [weekday]" for exactly 7 days in the future (e.g., "Next Friday")
+  - "Last [weekday]" for 3-7 days in the past (inclusive)
+  - "Month, Dayth" format for dates more than 7 days away
   - Year included for dates in different years
 - **FR-008**: System MUST animate task completion with a checkbox tick animation
 - **FR-009**: System MUST move completed tasks to the bottom of their day section with a smooth falling animation
@@ -215,8 +249,17 @@ As a user, I want only days that have tasks to be visible in my list, so the int
 - **FR-025**: System MUST allow custom sections to be repositioned via long-press drag-and-drop on the section header
 - **FR-026**: System MUST animate the drag-and-drop reordering with a lift effect and smooth movement
 - **FR-027**: System MUST provide haptic feedback and display a brief message when user attempts to long-press drag a date-based section
-- **FR-028**: System MUST allow custom sections to be renamed
-- **FR-029**: System MUST allow custom sections to be deleted (cascading to their tasks)
+- **FR-028**: System MUST allow custom sections to be renamed by tapping on the header name
+- **FR-029**: System MUST allow custom sections to be deleted (cascading to their tasks) with confirmation dialog
+- **FR-030**: System MUST position newly created tasks at the top of the incomplete tasks in the section
+- **FR-031**: System MUST allow users to reorder incomplete tasks within a section via drag-and-drop
+- **FR-032**: System MUST keep all completed tasks at the bottom of the section, below all incomplete tasks
+- **FR-033**: System MUST NOT allow reordering of completed tasks (user must un-complete first to reorder)
+- **FR-034**: System MUST always show "Custom" as the last option in the day suggestion list
+- **FR-035**: System MUST immediately create a new section with empty editable header when "Custom" is selected
+- **FR-036**: System MUST discard unsaved custom section if user taps outside or taps "X" without entering a name
+- **FR-037**: System MUST rotate the "+" button to "X" during custom section name entry (same as task input)
+- **FR-038**: System MUST NOT allow renaming of date-based sections (tap on header has no effect)
 
 ### Key Entities
 
@@ -227,16 +270,16 @@ As a user, I want only days that have tasks to be visible in my list, so the int
 
 ## Assumptions
 
-- Tasks within a section are ordered by creation time (incomplete) then completion time (complete)
+- New tasks appear at the top of incomplete tasks; users can reorder incomplete tasks; completed tasks stay at bottom and cannot be reordered
 - The app refreshes day labels when returning from background
 - "Weekend" refers to Saturday and Sunday
 - "Next week" refers to the following Monday through Sunday
 - Empty day sections (except initial "Today") are automatically hidden
 - Task persistence is local to the device (no cloud sync in this feature scope)
 - Custom sections can have duplicate names (identified by unique ID)
-- Custom sections can be renamed and deleted by users
 - Custom section positioning is maintained via a linked list structure pointing to the next custom section in the chain
 - Date-based sections are always ordered chronologically; custom sections are inserted between them based on user-defined positioning
+- "Custom" suggestion always appears last in the day suggestion list
 
 ## Success Criteria *(mandatory)*
 

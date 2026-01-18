@@ -71,6 +71,7 @@ fun removeItem(index: Int)
 fun completeItem(index: Int)
 fun uncompleteItem(index: Int)
 fun renameItem(index: Int, newTitle: String)
+fun reorderItem(fromIndex: Int, toIndex: Int)  // Only for incomplete items (FR-031, FR-033)
 
 // Ordering operations
 fun placeRightAfter(sectionId: TodoSectionId)
@@ -368,13 +369,8 @@ class TodoSection(
     
     fun addItem(title: String) {
         val newItem = TodoItem(title = title)
-        // Insert new item at the end of incomplete items (before completed items)
-        val firstCompletedIndex = _items.indexOfFirst { it.isCompleted }
-        if (firstCompletedIndex == -1) {
-            _items.add(newItem)
-        } else {
-            _items.add(firstCompletedIndex, newItem)
-        }
+        // Insert new item at the TOP of incomplete items (FR-030)
+        _items.add(0, newItem)
     }
     
     fun removeItem(index: Int) {
@@ -396,13 +392,8 @@ class TodoSection(
         if (index in _items.indices) {
             val item = _items.removeAt(index)
             val uncompletedItem = item.uncomplete()
-            // Move to end of incomplete items (before completed items)
-            val firstCompletedIndex = _items.indexOfFirst { it.isCompleted }
-            if (firstCompletedIndex == -1) {
-                _items.add(uncompletedItem)
-            } else {
-                _items.add(firstCompletedIndex, uncompletedItem)
-            }
+            // Move to TOP of incomplete items (consistent with new item placement)
+            _items.add(0, uncompletedItem)
         }
     }
     
@@ -410,6 +401,21 @@ class TodoSection(
         if (index in _items.indices) {
             _items[index] = _items[index].rename(newTitle)
         }
+    }
+    
+    fun reorderItem(fromIndex: Int, toIndex: Int) {
+        // Only incomplete items can be reordered (FR-033)
+        if (fromIndex !in _items.indices || toIndex !in _items.indices) return
+        val item = _items[fromIndex]
+        if (item.isCompleted) return  // Cannot reorder completed items
+        
+        // Ensure toIndex is within incomplete items range
+        val firstCompletedIndex = _items.indexOfFirst { it.isCompleted }
+        val maxIncompleteIndex = if (firstCompletedIndex == -1) _items.lastIndex else firstCompletedIndex - 1
+        if (toIndex > maxIncompleteIndex) return  // Cannot move into completed items area
+        
+        _items.removeAt(fromIndex)
+        _items.add(toIndex, item)
     }
     
     // === Ordering operations ===
@@ -517,10 +523,12 @@ For CUSTOM sections, the user-provided `name` is displayed directly.
 ### TodoItems within Section
 
 Items are ordered by their position in the `TodoSection.items` list:
-1. Incomplete items first
-2. Completed items last
+1. **Incomplete items first** - can be reordered by user via drag-and-drop (FR-031)
+2. **Completed items last** - cannot be reordered; user must un-complete first (FR-033)
 
-When an item is completed, it moves to the end of the list. When uncompleted, it moves to the end of incomplete items.
+**New item placement**: When a new item is created, it appears at the **top** of the incomplete items (FR-030).
+
+When an item is completed, it moves to the end of the list. When uncompleted, it moves to the top of incomplete items (maintaining the "new at top" pattern).
 
 ## Cross-Aggregate Operations
 
