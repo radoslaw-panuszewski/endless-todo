@@ -26,13 +26,13 @@
 
 **Purpose**: Project initialization, dependencies, and database schema
 
-- [ ] T001 Add SQLDelight plugin to build.gradle.kts (project root)
-- [ ] T002 Add SQLDelight runtime, coroutines-extensions, and kotlinx-datetime dependencies to composeApp/build.gradle.kts
-- [ ] T003 [P] Add SQLDelight native-driver dependency for iosMain in composeApp/build.gradle.kts
-- [ ] T004 [P] Add SQLDelight sqlite-driver dependency for jvmMain in composeApp/build.gradle.kts
-- [ ] T005 Configure SQLDelight database "AppDatabase" with package dev.panuszewski.endlesstodo.db in composeApp/build.gradle.kts
-- [ ] T006 Create SQLDelight schema file at composeApp/src/commonMain/sqldelight/dev/panuszewski/endlesstodo/Schema.sq with TodoSectionEntity and TodoItemEntity tables per data-model.md
-- [ ] T007 Run Gradle to generate database interface and verify compilation succeeds
+- [X] T001 Add SQLDelight plugin to build.gradle.kts (project root)
+- [X] T002 Add SQLDelight runtime, coroutines-extensions, and kotlinx-datetime dependencies to composeApp/build.gradle.kts
+- [X] T003 [P] Add SQLDelight native-driver dependency for iosMain in composeApp/build.gradle.kts
+- [X] T004 [P] Add SQLDelight sqlite-driver dependency for jvmMain in composeApp/build.gradle.kts
+- [X] T005 Configure SQLDelight database "AppDatabase" with package dev.panuszewski.endlesstodo.db in composeApp/build.gradle.kts
+- [X] T006 Create SQLDelight schema file at composeApp/src/commonMain/sqldelight/dev/panuszewski/endlesstodo/Schema.sq with TodoSectionEntity and TodoItemEntity tables per data-model.md
+- [X] T007 Run Gradle to generate database interface and verify compilation succeeds
 
 ---
 
@@ -42,16 +42,16 @@
 
 **CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T008 [P] Create TodoSectionId inline value class in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/domain/TodoSectionId.kt
-- [ ] T009 [P] Create TodoSectionType enum (DATE_BASED, CUSTOM) in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/domain/TodoSectionType.kt
-- [ ] T010 [P] Create DateRange value object with factory methods in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/domain/DateRange.kt
-- [ ] T011 [P] Create TodoItem value object (immutable) in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/domain/TodoItem.kt
-- [ ] T012 Create TodoSection aggregate root (mutable) with item operations and ordering methods in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/domain/TodoSection.kt
-- [ ] T013 Create TodoSectionRepository interface in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/domain/TodoSectionRepository.kt
-- [ ] T014 Implement SqlDelightTodoSectionRepository in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/infrastructure/SqlDelightTodoSectionRepository.kt
-- [ ] T015 [P] Implement InMemoryTodoSectionRepository (for testing) in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/infrastructure/InMemoryTodoSectionRepository.kt
-- [ ] T016 Create platform database drivers: createDatabase() expect/actual functions for iOS and JVM
-- [ ] T017 Create AppDependencies composition root in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/AppDependencies.kt
+- [X] T008 [P] Create TodoSectionId inline value class in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/domain/TodoSectionId.kt
+- [X] T009 [P] Create TodoSectionType enum (DATE_BASED, CUSTOM) in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/domain/TodoSectionType.kt
+- [X] T010 [P] Create DateRange value object with factory methods in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/domain/DateRange.kt
+- [X] T011 [P] Create TodoItem value object (immutable) in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/domain/TodoItem.kt
+- [X] T012 Create TodoSection aggregate root (mutable) with item operations and ordering methods in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/domain/TodoSection.kt
+- [X] T013 Create TodoSectionRepository interface in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/domain/TodoSectionRepository.kt
+- [X] T014 Implement SqlDelightTodoSectionRepository in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/infrastructure/SqlDelightTodoSectionRepository.kt
+- [X] T015 [P] Implement InMemoryTodoSectionRepository (for testing) in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/infrastructure/InMemoryTodoSectionRepository.kt
+- [X] T016 Create platform database drivers: createDatabase() expect/actual functions for iOS and JVM
+- [X] T017 Create AppDependencies composition root in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/AppDependencies.kt
 
 **Checkpoint**: Foundation ready - user story implementation can now begin
 
@@ -65,14 +65,14 @@
 
 ### Implementation for User Story 1
 
-- [ ] T018 [P] [US1] Create GetAllSectionsUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/GetAllSectionsUseCase.kt
-- [ ] T019 [P] [US1] Create TodoSectionUiModel and TodoItemUiModel data classes in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/TodoListUiModels.kt
-- [ ] T020 [US1] Create TodoListViewModel with uiState Flow in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/TodoListViewModel.kt
-- [ ] T021 [P] [US1] Create TodoSectionHeader composable (displays section name, no "+" button yet) in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/TodoSectionHeader.kt
-- [ ] T022 [P] [US1] Create TodoItemRow composable (displays task title, placeholder checkbox) in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/TodoItemRow.kt
-- [ ] T023 [US1] Create TodoListScreen composable with LazyColumn displaying sections and items in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/TodoListScreen.kt
-- [ ] T024 [US1] Integrate TodoListScreen into App.kt entry point in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/App.kt
-- [ ] T025 [US1] Add logic to create "Today" section on first app launch if no sections exist
+- [X] T018 [P] [US1] Create GetAllSectionsUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/GetAllSectionsUseCase.kt
+- [X] T019 [P] [US1] Create TodoSectionUiModel and TodoItemUiModel data classes in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/TodoListUiModels.kt
+- [X] T020 [US1] Create TodoListViewModel with uiState Flow in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/TodoListViewModel.kt
+- [X] T021 [P] [US1] Create TodoSectionHeader composable (displays section name, no "+" button yet) in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/TodoSectionHeader.kt
+- [X] T022 [P] [US1] Create TodoItemRow composable (displays task title, placeholder checkbox) in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/TodoItemRow.kt
+- [X] T023 [US1] Create TodoListScreen composable with LazyColumn displaying sections and items in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/TodoListScreen.kt
+- [X] T024 [US1] Integrate TodoListScreen into App.kt entry point in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/App.kt
+- [X] T025 [US1] Add logic to create "Today" section on first app launch if no sections exist
 
 **Checkpoint**: User Story 1 complete - "Today" section visible with task list
 
@@ -86,13 +86,13 @@
 
 ### Implementation for User Story 2
 
-- [ ] T026 [P] [US2] Create AddItemToSectionUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/AddItemToSectionUseCase.kt
-- [ ] T027 [P] [US2] Create InlineTaskInput composable with text field and keyboard focus in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/InlineTaskInput.kt
-- [ ] T028 [US2] Update TodoSectionHeader to include "+" button that rotates to "X" with animateFloatAsState in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/TodoSectionHeader.kt
-- [ ] T029 [US2] Add expandedInputSectionId state to TodoListViewModel for tracking which section has input expanded
-- [ ] T030 [US2] Integrate InlineTaskInput with AnimatedVisibility (expandVertically) in TodoListScreen
-- [ ] T031 [US2] Connect onAddTask callback from InlineTaskInput through ViewModel to AddItemToSectionUseCase
-- [ ] T032 [US2] Add item insertion animation using animateItemPlacement with Spring specs in LazyColumn
+- [X] T026 [P] [US2] Create AddItemToSectionUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/AddItemToSectionUseCase.kt
+- [X] T027 [P] [US2] Create InlineTaskInput composable with text field and keyboard focus in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/InlineTaskInput.kt
+- [X] T028 [US2] Update TodoSectionHeader to include "+" button that rotates to "X" with animateFloatAsState in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/TodoSectionHeader.kt
+- [X] T029 [US2] Add expandedInputSectionId state to TodoListViewModel for tracking which section has input expanded
+- [X] T030 [US2] Integrate InlineTaskInput with AnimatedVisibility (expandVertically) in TodoListScreen
+- [X] T031 [US2] Connect onAddTask callback from InlineTaskInput through ViewModel to AddItemToSectionUseCase
+- [X] T032 [US2] Add item insertion animation using animateItemPlacement with Spring specs in LazyColumn
 
 **Checkpoint**: User Story 2 complete - can add tasks via inline input with animations
 
@@ -106,12 +106,12 @@
 
 ### Implementation for User Story 3
 
-- [ ] T033 [P] [US3] Create CompleteItemUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/CompleteItemUseCase.kt
-- [ ] T034 [US3] Create AnimatedCheckbox composable with Canvas path drawing and Spring animation in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/AnimatedCheckbox.kt
-- [ ] T035 [US3] Integrate AnimatedCheckbox into TodoItemRow replacing placeholder checkbox
-- [ ] T036 [US3] Add onToggleComplete callback to TodoListViewModel connecting to CompleteItemUseCase
-- [ ] T037 [US3] Configure animateItemPlacement with Spring(DampingRatioLowBouncy, StiffnessLow) for falling animation
-- [ ] T038 [US3] Ensure LazyColumn items have stable keys (section.id + item.index) for proper animation
+- [X] T033 [P] [US3] Create CompleteItemUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/CompleteItemUseCase.kt
+- [X] T034 [US3] Create AnimatedCheckbox composable with Canvas path drawing and Spring animation in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/AnimatedCheckbox.kt
+- [X] T035 [US3] Integrate AnimatedCheckbox into TodoItemRow replacing placeholder checkbox
+- [X] T036 [US3] Add onToggleComplete callback to TodoListViewModel connecting to CompleteItemUseCase
+- [X] T037 [US3] Configure animateItemPlacement with Spring(DampingRatioLowBouncy, StiffnessLow) for falling animation
+- [X] T038 [US3] Ensure LazyColumn items have stable keys (section.id + item.index) for proper animation
 
 **Checkpoint**: User Story 3 complete - satisfying checkbox animation and falling task movement at 60fps
 
@@ -127,17 +127,17 @@
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T039 [P] [US4] Write behavioral test for DateLabelService: today returns "Today" in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/DateLabelServiceTest.kt
-- [ ] T040 [P] [US4] Write behavioral test for DateLabelService: tomorrow, day after tomorrow, yesterday, day before yesterday cases
-- [ ] T041 [P] [US4] Write behavioral test for DateLabelService: weekday names (3-6 days future), "Last [weekday]" (3-7 days past)
-- [ ] T042 [P] [US4] Write behavioral test for DateLabelService: "Month, Dayth" format (>7 days), year included for different year
+- [X] T039 [P] [US4] Write behavioral test for DateLabelService: today returns "Today" in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/DateLabelServiceTest.kt
+- [X] T040 [P] [US4] Write behavioral test for DateLabelService: tomorrow, day after tomorrow, yesterday, day before yesterday cases
+- [X] T041 [P] [US4] Write behavioral test for DateLabelService: weekday names (3-6 days future), "Last [weekday]" (3-7 days past)
+- [X] T042 [P] [US4] Write behavioral test for DateLabelService: "Month, Dayth" format (>7 days), year included for different year
 
 ### Implementation for User Story 4
 
-- [ ] T043 [US4] Create DateLabelService in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/domain/DateLabelService.kt with getDisplayName(dateRange: DateRange, today: LocalDate) method implementing all naming rules from spec.md
-- [ ] T044 [US4] Update GetAllSectionsUseCase to use DateLabelService for DATE_BASED section display names
-- [ ] T045 [US4] Add Lifecycle observer to TodoListViewModel to refresh date labels when app returns to foreground
-- [ ] T046 [US4] Handle midnight rollover: schedule date label refresh at midnight or detect date change on next user interaction
+- [X] T043 [US4] Create DateLabelService in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/domain/DateLabelService.kt with getDisplayName(dateRange: DateRange, today: LocalDate) method implementing all naming rules from spec.md
+- [X] T044 [US4] Update GetAllSectionsUseCase to use DateLabelService for DATE_BASED section display names
+- [X] T045 [US4] Add Lifecycle observer to TodoListViewModel to refresh date labels when app returns to foreground
+- [X] T046 [US4] Handle midnight rollover: schedule date label refresh at midnight or detect date change on next user interaction
 
 **Checkpoint**: User Story 4 complete - all date-based sections show human-friendly names, refresh on app resume and midnight rollover
 
@@ -153,19 +153,19 @@
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T047 [P] [US5] Write behavioral test for CreateSectionUseCase: creates DATE_BASED section with correct dateRange in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/CreateSectionUseCaseTest.kt
-- [ ] T048 [P] [US5] Write behavioral test for day suggestion generation: excludes existing dates, starts from next day after section
+- [X] T047 [P] [US5] Write behavioral test for CreateSectionUseCase: creates DATE_BASED section with correct dateRange in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/CreateSectionUseCaseTest.kt
+- [X] T048 [P] [US5] Write behavioral test for day suggestion generation: excludes existing dates, starts from next day after section
 
 ### Implementation for User Story 5
 
-- [ ] T049 [P] [US5] Create CreateSectionUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/CreateSectionUseCase.kt
-- [ ] T050 [US5] Create DaySuggestionPicker composable with horizontal list and AnimatedVisibility (expandHorizontally) in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/DaySuggestionPicker.kt
-- [ ] T051 [US5] Implement day suggestion generation logic: start from next day after section, exclude existing dates, include "Weekend" option
-- [ ] T052 [US5] Add expandedSuggestionSectionId state to TodoListViewModel
-- [ ] T053 [US5] Integrate DaySuggestionPicker after each section in TodoListScreen (show only when gap exists)
-- [ ] T054 [US5] Add canAddDayAfter computed property to TodoSectionUiModel based on gaps between sections
-- [ ] T055 [US5] Connect suggestion selection to CreateSectionUseCase and collapse picker
-- [ ] T056 [US5] Collapse suggestion list when user scrolls the TodoListScreen
+- [X] T049 [P] [US5] Create CreateSectionUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/CreateSectionUseCase.kt
+- [X] T050 [US5] Create DaySuggestionPicker composable with horizontal list and AnimatedVisibility (expandHorizontally) in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/DaySuggestionPicker.kt
+- [X] T051 [US5] Implement day suggestion generation logic: start from next day after section, exclude existing dates, include "Weekend" option
+- [X] T052 [US5] Add expandedSuggestionSectionId state to TodoListViewModel
+- [X] T053 [US5] Integrate DaySuggestionPicker after each section in TodoListScreen (show only when gap exists)
+- [X] T054 [US5] Add canAddDayAfter computed property to TodoSectionUiModel based on gaps between sections
+- [X] T055 [US5] Connect suggestion selection to CreateSectionUseCase and collapse picker
+- [X] T056 [US5] Collapse suggestion list when user scrolls the TodoListScreen
 
 **Checkpoint**: User Story 5 complete - can add new date-based sections via suggestion picker
 

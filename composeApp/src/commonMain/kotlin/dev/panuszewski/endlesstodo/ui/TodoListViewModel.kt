@@ -1,0 +1,279 @@
+package dev.panuszewski.endlesstodo.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.panuszewski.endlesstodo.application.AddItemToSectionUseCase
+import dev.panuszewski.endlesstodo.application.CompleteItemUseCase
+import dev.panuszewski.endlesstodo.application.CreateSectionUseCase
+import dev.panuszewski.endlesstodo.application.DaySuggestion
+import dev.panuszewski.endlesstodo.application.DaySuggestionService
+import dev.panuszewski.endlesstodo.application.GetAllSectionsUseCase
+import dev.panuszewski.endlesstodo.application.SectionWithDisplayName
+import dev.panuszewski.endlesstodo.domain.DateRange
+import dev.panuszewski.endlesstodo.domain.TodoSection
+import dev.panuszewski.endlesstodo.domain.TodoSectionId
+import dev.panuszewski.endlesstodo.domain.TodoSectionRepository
+import dev.panuszewski.endlesstodo.domain.TodoSectionType
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.todayIn
+import kotlin.time.Clock
+
+data class TodoListUiState(
+    val sections: List<TodoSectionUiModel> = emptyList(),
+    val isLoading: Boolean = true,
+    val expandedInputSectionId: TodoSectionId? = null,
+    val expandedSuggestionSectionId: TodoSectionId? = null,
+    val suggestions: Map<TodoSectionId, List<DaySuggestion>> = emptyMap()
+)
+
+class TodoListViewModel(
+    private val getAllSectionsUseCase: GetAllSectionsUseCase,
+    private val addItemToSectionUseCase: AddItemToSectionUseCase,
+    private val completeItemUseCase: CompleteItemUseCase,
+    private val createSectionUseCase: CreateSectionUseCase,
+    private val sectionRepository: TodoSectionRepository,
+    private val daySuggestionService: DaySuggestionService = DaySuggestionService(),
+    private val clock: Clock = Clock.System
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(TodoListUiState())
+    val uiState: StateFlow<TodoListUiState> = _uiState.asStateFlow()
+    
+    private var observeJob: Job? = null
+    private var midnightJob: Job? = null
+    private var lastKnownDate: LocalDate? = null
+
+    init {
+        observeSections()
+        ensureTodaySectionExists()
+        scheduleMidnightRefresh()
+    }
+
+    /**
+     * Called when the app resumes from background to refresh date labels.
+     * This ensures "Today" is always accurate even if the date changed while backgrounded.
+     */
+    fun refreshDateLabels() {
+        val currentDate = clock.todayIn(TimeZone.currentSystemDefault())
+        val dateChanged = lastKnownDate != null && lastKnownDate != currentDate
+        lastKnownDate = currentDate
+        
+        if (dateChanged) {
+            // Date has changed, ensure "Today" section exists for new date
+            ensureTodaySectionExists()
+        }
+        
+        // Cancel and restart observation to get fresh date computations
+        observeJob?.cancel()
+        observeSections()
+        
+        // Reschedule midnight refresh in case we missed it
+        scheduleMidnightRefresh()
+    }
+
+    fun onToggleInputExpand(sectionId: TodoSectionId) {
+        _uiState.update { currentState ->
+            val newExpandedId = if (currentState.expandedInputSectionId == sectionId) {
+                null
+            } else {
+                sectionId
+            }
+            currentState.copy(expandedInputSectionId = newExpandedId)
+        }
+    }
+
+    fun onAddTask(sectionId: TodoSectionId, title: String) {
+        viewModelScope.launch {
+            addItemToSectionUseCase.execute(sectionId, title)
+        }
+    }
+
+    fun onCancelInput() {
+        _uiState.update { currentState ->
+            currentState.copy(expandedInputSectionId = null)
+        }
+    }
+
+    fun onToggleComplete(sectionId: TodoSectionId, itemIndex: Int) {
+        viewModelScope.launch {
+            val section = sectionRepository.getById(sectionId) ?: return@launch
+            val item = section.items.getOrNull(itemIndex) ?: return@launch
+            completeItemUseCase.execute(sectionId, itemIndex, !item.isCompleted)
+        }
+    }
+
+    fun onToggleSuggestionExpand(sectionId: TodoSectionId) {
+        _uiState.update { currentState ->
+            val newExpandedId = if (currentState.expandedSuggestionSectionId == sectionId) {
+                null
+            } else {
+                sectionId
+            }
+            currentState.copy(
+                expandedSuggestionSectionId = newExpandedId,
+                expandedInputSectionId = null // Close input when opening suggestions
+            )
+        }
+    }
+
+    fun onSuggestionSelected(suggestion: DaySuggestion) {
+        viewModelScope.launch {
+            createSectionUseCase.execute(suggestion.dateRange)
+            // Collapse the suggestion picker after selection
+            _uiState.update { it.copy(expandedSuggestionSectionId = null) }
+        }
+    }
+
+    fun onScrollStarted() {
+        // Collapse any expanded suggestion pickers when scrolling starts
+        _uiState.update { currentState ->
+            if (currentState.expandedSuggestionSectionId != null) {
+                currentState.copy(expandedSuggestionSectionId = null)
+            } else {
+                currentState
+            }
+        }
+    }
+
+    private fun observeSections() {
+        observeJob = viewModelScope.launch {
+            getAllSectionsUseCase.execute().collect { sectionsWithNames ->
+                val orderedSections = sectionsWithNames.toOrderedList()
+                val uiModels = orderedSections.map { sectionWithName ->
+                    sectionWithName.toUiModel()
+                }
+                
+                // Compute suggestions for each DATE_BASED section
+                val today = clock.todayIn(TimeZone.currentSystemDefault())
+                val allSections = orderedSections.map { it.section }
+                val suggestions = computeSuggestionsForSections(orderedSections, allSections, today)
+                
+                _uiState.update { currentState ->
+                    currentState.copy(
+                        sections = uiModels,
+                        isLoading = false,
+                        suggestions = suggestions
+                    )
+                }
+            }
+        }
+    }
+    
+    private fun computeSuggestionsForSections(
+        orderedSections: List<SectionWithDisplayName>,
+        allSections: List<TodoSection>,
+        today: LocalDate
+    ): Map<TodoSectionId, List<DaySuggestion>> {
+        val suggestions = mutableMapOf<TodoSectionId, List<DaySuggestion>>()
+        
+        val dateBasedSections = orderedSections
+            .filter { it.section.type == TodoSectionType.DATE_BASED }
+        
+        dateBasedSections.forEachIndexed { index, sectionWithName ->
+            val nextSection = dateBasedSections.getOrNull(index + 1)?.section
+            val sectionSuggestions = daySuggestionService.getSuggestions(
+                anchorSection = sectionWithName.section,
+                existingSections = allSections,
+                today = today,
+                nextSection = nextSection
+            )
+            suggestions[sectionWithName.section.id] = sectionSuggestions
+        }
+        
+        return suggestions
+    }
+
+    private fun ensureTodaySectionExists() {
+        viewModelScope.launch {
+            val sections = sectionRepository.getAll()
+            val today = clock.todayIn(TimeZone.currentSystemDefault())
+            val todaySection = sections.find { section ->
+                section.type == TodoSectionType.DATE_BASED &&
+                    section.dateRange?.contains(today) == true
+            }
+
+            if (todaySection == null) {
+                val newTodaySection = TodoSection.dateBased(
+                    name = "Today",
+                    dateRange = DateRange.singleDay(today),
+                    createdAt = clock.now()
+                )
+                sectionRepository.save(newTodaySection)
+            }
+        }
+    }
+
+    private fun scheduleMidnightRefresh() {
+        midnightJob?.cancel()
+        midnightJob = viewModelScope.launch {
+            val timeZone = TimeZone.currentSystemDefault()
+            val now = clock.now()
+            val today = now.toLocalDateTime(timeZone).date
+            
+            // Calculate midnight (start of tomorrow)
+            val tomorrow = today.plus(1, DateTimeUnit.DAY)
+            val midnight = tomorrow.atTime(0, 0, 0)
+            val midnightInstant = midnight.toInstant(timeZone)
+            
+            // Calculate delay until midnight (add small buffer of 100ms)
+            val delayMillis = (midnightInstant - now).inWholeMilliseconds + 100
+            
+            if (delayMillis > 0) {
+                delay(delayMillis)
+                refreshDateLabels()
+            }
+        }
+    }
+
+    private fun SectionWithDisplayName.toUiModel(): TodoSectionUiModel {
+        return TodoSectionUiModel(
+            id = section.id,
+            displayName = displayName,
+            dateRange = section.dateRange,
+            type = section.type,
+            items = section.items.mapIndexed { index, item ->
+                TodoItemUiModel(
+                    index = index,
+                    title = item.title,
+                    isCompleted = item.isCompleted
+                )
+            },
+            canAddDayAfter = section.type == TodoSectionType.DATE_BASED
+        )
+    }
+
+    private fun List<SectionWithDisplayName>.toOrderedList(): List<SectionWithDisplayName> {
+        if (isEmpty()) return emptyList()
+
+        val dateBasedSections = filter { it.section.type == TodoSectionType.DATE_BASED }
+            .sortedBy { it.section.dateRange?.start }
+
+        val customSections = filter { it.section.type == TodoSectionType.CUSTOM }
+
+        val result = mutableListOf<SectionWithDisplayName>()
+
+        for (dateBased in dateBasedSections) {
+            result.add(dateBased)
+            val customAfter = customSections.filter { custom ->
+                val nextId = custom.section.nextSectionId
+                nextId == null || nextId == dateBased.section.id
+            }
+            result.addAll(customAfter)
+        }
+
+        return result
+    }
+}

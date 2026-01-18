@@ -1,0 +1,61 @@
+CREATE TABLE TodoSectionEntity (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    startDate TEXT,
+    endDate TEXT,
+    type TEXT NOT NULL,
+    nextSectionId TEXT,
+    createdAt TEXT NOT NULL,
+    FOREIGN KEY (nextSectionId) REFERENCES TodoSectionEntity(id) ON DELETE SET NULL
+);
+
+CREATE INDEX idx_section_dates ON TodoSectionEntity(startDate, endDate);
+CREATE INDEX idx_section_next ON TodoSectionEntity(nextSectionId);
+
+CREATE TABLE TodoItemEntity (
+    sectionId TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    isCompleted INTEGER NOT NULL DEFAULT 0,
+    createdAt TEXT NOT NULL,
+    PRIMARY KEY (sectionId, position),
+    FOREIGN KEY (sectionId) REFERENCES TodoSectionEntity(id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_item_section ON TodoItemEntity(sectionId);
+
+selectAllSections:
+SELECT * FROM TodoSectionEntity;
+
+selectSectionById:
+SELECT * FROM TodoSectionEntity WHERE id = ?;
+
+selectHeadSection:
+SELECT * FROM TodoSectionEntity
+WHERE id NOT IN (SELECT nextSectionId FROM TodoSectionEntity WHERE nextSectionId IS NOT NULL);
+
+upsertSection:
+INSERT OR REPLACE INTO TodoSectionEntity(id, name, startDate, endDate, type, nextSectionId, createdAt)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+deleteSectionById:
+DELETE FROM TodoSectionEntity WHERE id = ?;
+
+selectItemsBySection:
+SELECT * FROM TodoItemEntity WHERE sectionId = ? ORDER BY position ASC;
+
+insertItem:
+INSERT INTO TodoItemEntity(sectionId, position, title, isCompleted, createdAt)
+VALUES (?, ?, ?, ?, ?);
+
+updateItem:
+UPDATE TodoItemEntity SET title = ?, isCompleted = ? WHERE sectionId = ? AND position = ?;
+
+deleteItem:
+DELETE FROM TodoItemEntity WHERE sectionId = ? AND position = ?;
+
+deleteAllItemsBySection:
+DELETE FROM TodoItemEntity WHERE sectionId = ?;
+
+updateItemPositions:
+UPDATE TodoItemEntity SET position = ? WHERE sectionId = ? AND position = ?;

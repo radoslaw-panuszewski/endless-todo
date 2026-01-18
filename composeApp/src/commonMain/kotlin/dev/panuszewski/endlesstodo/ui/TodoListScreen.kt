@@ -1,0 +1,149 @@
+package dev.panuszewski.endlesstodo.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import dev.panuszewski.endlesstodo.domain.TodoSectionType
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TodoListScreen(
+    viewModel: TodoListViewModel,
+    modifier: Modifier = Modifier
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    // Refresh date labels when app returns to foreground
+    LifecycleResumeEffect(Unit) {
+        viewModel.refreshDateLabels()
+        onPauseOrDispose { }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Endless Todo") }
+            )
+        },
+        modifier = modifier
+    ) { paddingValues ->
+        if (uiState.isLoading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        } else {
+            val listState = rememberLazyListState()
+            
+            // Detect scroll and collapse suggestion picker
+            val isScrolling by remember {
+                derivedStateOf { listState.isScrollInProgress }
+            }
+            LaunchedEffect(isScrolling) {
+                if (isScrolling) {
+                    viewModel.onScrollStarted()
+                }
+            }
+            
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+            ) {
+                uiState.sections.forEach { section ->
+                    val isInputExpanded = uiState.expandedInputSectionId == section.id
+                    val isSuggestionExpanded = uiState.expandedSuggestionSectionId == section.id
+                    val suggestions = uiState.suggestions[section.id] ?: emptyList()
+
+                    item(key = "header-${section.id.value}") {
+                        TodoSectionHeader(
+                            displayName = section.displayName,
+                            isExpanded = isInputExpanded,
+                            onToggleExpand = { viewModel.onToggleInputExpand(section.id) },
+                            canAddDayAfter = section.canAddDayAfter && suggestions.isNotEmpty(),
+                            onAddDayAfter = { viewModel.onToggleSuggestionExpand(section.id) }
+                        )
+                    }
+
+                    item(key = "input-${section.id.value}") {
+                        AnimatedVisibility(
+                            visible = isInputExpanded,
+                            enter = expandVertically() + fadeIn(),
+                            exit = shrinkVertically() + fadeOut()
+                        ) {
+                            InlineTaskInput(
+                                onSubmit = { title ->
+                                    viewModel.onAddTask(section.id, title)
+                                },
+                                onCancel = { viewModel.onCancelInput() }
+                            )
+                        }
+                    }
+                    
+                    // Day suggestion picker (only for DATE_BASED sections)
+                    if (section.type == TodoSectionType.DATE_BASED) {
+                        item(key = "suggestions-${section.id.value}") {
+                            DaySuggestionPicker(
+                                suggestions = suggestions,
+                                isExpanded = isSuggestionExpanded,
+                                onSuggestionSelected = { suggestion ->
+                                    viewModel.onSuggestionSelected(suggestion)
+                                }
+                            )
+                        }
+                    }
+
+                    items(
+                        items = section.items,
+                        key = { item -> "item-${section.id.value}-${item.index}-${item.isCompleted}" }
+                    ) { item ->
+                        TodoItemRow(
+                            item = item,
+                            onToggleComplete = {
+                                viewModel.onToggleComplete(section.id, item.index)
+                            },
+                            modifier = Modifier.animateItem(
+                                fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                fadeOutSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                placementSpec = spring(
+                                    dampingRatio = Spring.DampingRatioLowBouncy,
+                                    stiffness = Spring.StiffnessLow
+                                )
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
