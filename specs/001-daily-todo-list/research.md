@@ -20,10 +20,37 @@
 
 | Option | Verdict | Reason |
 |--------|---------|--------|
+| **Kotbase 3.2.4** (Couchbase Lite) | Considered | Full KMP support (iOS + JVM); SQL++ queries; 113 stars; overkill for simple todo app - designed for sync scenarios |
+| **Realm Kotlin 2.3.0** | Rejected | Sync deprecated Sept 2024; while community edition continues, uncertain future; not worth the risk |
+| **ObjectBox 5.0.1** | Rejected | No iOS native support - JVM/Android only; 4.6k stars but not truly multiplatform |
+| **Kodein-DB 0.9.0-beta** | Rejected | **ARCHIVED** June 2022; do not use |
 | Multiplatform Settings 1.3.0 | Rejected | Key-value only; no query capability; must load entire list to filter |
-| Realm Kotlin SDK | Rejected | Deprecated Sept 2024; no pure JVM/Desktop support |
 | File-based JSON | Rejected | No concurrent access protection; no queries; manual file I/O |
 | DataStore wrapper | Rejected | Same limitations as Settings with more complexity |
+
+### NoSQL Deep Dive
+
+#### Kotbase (Couchbase Lite for KMP)
+The most viable NoSQL alternative with true KMP support:
+- **Platforms**: iOS (Obj-C SDK), JVM/Desktop (Java SDK), Android
+- **Features**: Document-based (JSON), SQL++ queries, full-text search, vector search, blob attachments
+- **Sync**: Optional cloud sync via Couchbase Server
+- **Stars**: 113 (smaller community)
+- **Verdict**: Overkill for a simple offline-only todo app. Better suited for apps needing sync or complex document structures.
+
+```kotlin
+// Kotbase dependency
+implementation("dev.kotbase:couchbase-lite:3.2.4-1.2.0")
+```
+
+#### Why SQLDelight Over NoSQL
+
+For this todo app specifically:
+1. **Relational fits the model**: TodoSection → TodoItems is a classic parent-child relationship
+2. **Simpler queries**: Date range filtering, ordering by position - SQL is more natural
+3. **Smaller footprint**: SQLDelight runtime is lighter than Couchbase Lite
+4. **No sync needed**: App is offline-only; Kotbase's sync capabilities are unused
+5. **Larger community**: 6.7k stars vs 113 stars means better support/resources
 
 ### Dependencies Required
 
@@ -428,13 +455,13 @@ All NEEDS CLARIFICATION items resolved:
 
 | Item | Resolution |
 |------|------------|
-| Storage library | SQLDelight 2.2.1 |
+| Storage library | SQLDelight 2.2.1 (NoSQL alternatives evaluated: Kotbase viable but overkill, Realm deprecated sync, ObjectBox no iOS) |
 | Animation approach | Built-in Compose APIs |
 | Architecture | DDD with Clean Architecture (3 layers) |
 | Testing framework | kotlin-test with fake implementations |
 | Date handling | kotlinx-datetime |
 
 Constitution compliance verified:
-- **VI. Minimal Dependencies**: SQLDelight justified for structured data; no other new deps
+- **VI. Minimal Dependencies**: SQLDelight justified for structured data; NoSQL alternatives evaluated but rejected (see section 1)
 - **VII. Latest Dependencies**: All latest stable versions
 - **VIII. Delightful UI**: Spring animations for satisfying feel, 60fps patterns documented
