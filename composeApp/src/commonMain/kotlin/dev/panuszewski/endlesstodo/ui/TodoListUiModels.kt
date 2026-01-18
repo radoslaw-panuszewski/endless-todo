@@ -10,7 +10,8 @@ data class TodoSectionUiModel(
     val dateRange: DateRange?,
     val type: TodoSectionType,
     val items: List<TodoItemUiModel>,
-    val canAddDayAfter: Boolean = false
+    val canAddDayAfter: Boolean = false,
+    val canRename: Boolean = false
 )
 
 data class TodoItemUiModel(

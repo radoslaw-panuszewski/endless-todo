@@ -91,7 +91,12 @@ fun TodoListScreen(
                             isExpanded = isInputExpanded,
                             onToggleExpand = { viewModel.onToggleInputExpand(section.id) },
                             canAddDayAfter = section.canAddDayAfter && suggestions.isNotEmpty(),
-                            onAddDayAfter = { viewModel.onToggleSuggestionExpand(section.id) }
+                            onAddDayAfter = { viewModel.onToggleSuggestionExpand(section.id) },
+                            canRename = section.canRename,
+                            isEditing = uiState.editingSectionId == section.id,
+                            onStartEditing = { viewModel.onStartEditingSectionName(section.id) },
+                            onConfirmRename = { newName -> viewModel.onSectionNameConfirmed(section.id, newName) },
+                            onCancelEdit = { viewModel.onSectionNameEditCancelled() }
                         )
                     }
 

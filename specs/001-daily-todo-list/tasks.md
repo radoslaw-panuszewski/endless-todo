@@ -208,16 +208,16 @@
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T066 [P] [US6b] Write behavioral test for RenameSectionUseCase: renames CUSTOM section in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/RenameSectionUseCaseTest.kt
-- [ ] T067 [P] [US6b] Write behavioral test for RenameSectionUseCase: rejects renaming DATE_BASED sections
+- [X] T066 [P] [US6b] Write behavioral test for RenameSectionUseCase: renames CUSTOM section in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/RenameSectionUseCaseTest.kt
+- [X] T067 [P] [US6b] Write behavioral test for RenameSectionUseCase: rejects renaming DATE_BASED sections
 
 ### Implementation for User Story 6b
 
-- [ ] T068 [P] [US6b] Create RenameSectionUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/RenameSectionUseCase.kt
-- [ ] T069 [US6b] Add editingSectionId state to TodoListViewModel for tracking which section header is being edited
-- [ ] T070 [US6b] Make custom section header name tappable - on tap, switch to editable text field with current name selected
-- [ ] T071 [US6b] Handle rename confirmation (Enter/Return or tap outside): save via RenameSectionUseCase if name non-empty, restore original if empty
-- [ ] T072 [US6b] Ensure date-based section headers are NOT tappable for rename (per FR-038)
+- [X] T068 [P] [US6b] Create RenameSectionUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/RenameSectionUseCase.kt
+- [X] T069 [US6b] Add editingSectionId state to TodoListViewModel for tracking which section header is being edited
+- [X] T070 [US6b] Make custom section header name tappable - on tap, switch to editable text field with current name selected
+- [X] T071 [US6b] Handle rename confirmation (Enter/Return or tap outside): save via RenameSectionUseCase if name non-empty, restore original if empty
+- [X] T072 [US6b] Ensure date-based section headers are NOT tappable for rename (per FR-038)
 
 **Checkpoint**: User Story 6b complete - can rename custom sections by tapping header
 

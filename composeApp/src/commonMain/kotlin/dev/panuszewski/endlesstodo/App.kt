@@ -12,6 +12,7 @@ import dev.panuszewski.endlesstodo.application.CompleteItemUseCase
 import dev.panuszewski.endlesstodo.application.CreateCustomSectionUseCase
 import dev.panuszewski.endlesstodo.application.CreateSectionUseCase
 import dev.panuszewski.endlesstodo.application.GetAllSectionsUseCase
+import dev.panuszewski.endlesstodo.application.RenameSectionUseCase
 import dev.panuszewski.endlesstodo.ui.TodoListScreen
 import dev.panuszewski.endlesstodo.ui.TodoListViewModel
 
@@ -25,6 +26,7 @@ fun App() {
             completeItemUseCase = CompleteItemUseCase(dependencies.sectionRepository),
             createSectionUseCase = CreateSectionUseCase(dependencies.sectionRepository),
             createCustomSectionUseCase = CreateCustomSectionUseCase(dependencies.sectionRepository),
+            renameSectionUseCase = RenameSectionUseCase(dependencies.sectionRepository),
             sectionRepository = dependencies.sectionRepository
         )
     }

@@ -9,6 +9,7 @@ import dev.panuszewski.endlesstodo.application.CreateSectionUseCase
 import dev.panuszewski.endlesstodo.application.DaySuggestion
 import dev.panuszewski.endlesstodo.application.DaySuggestionService
 import dev.panuszewski.endlesstodo.application.GetAllSectionsUseCase
+import dev.panuszewski.endlesstodo.application.RenameSectionUseCase
 import dev.panuszewski.endlesstodo.application.SectionWithDisplayName
 import dev.panuszewski.endlesstodo.domain.DateRange
 import dev.panuszewski.endlesstodo.domain.TodoSection
@@ -38,7 +39,8 @@ data class TodoListUiState(
     val expandedInputSectionId: TodoSectionId? = null,
     val expandedSuggestionSectionId: TodoSectionId? = null,
     val suggestions: Map<TodoSectionId, List<DaySuggestion>> = emptyMap(),
-    val pendingCustomSectionAfterSectionId: TodoSectionId? = null
+    val pendingCustomSectionAfterSectionId: TodoSectionId? = null,
+    val editingSectionId: TodoSectionId? = null
 )
 
 class TodoListViewModel(
@@ -47,6 +49,7 @@ class TodoListViewModel(
     private val completeItemUseCase: CompleteItemUseCase,
     private val createSectionUseCase: CreateSectionUseCase,
     private val createCustomSectionUseCase: CreateCustomSectionUseCase,
+    private val renameSectionUseCase: RenameSectionUseCase,
     private val sectionRepository: TodoSectionRepository,
     private val daySuggestionService: DaySuggestionService = DaySuggestionService(),
     private val clock: Clock = Clock.System
@@ -164,6 +167,28 @@ class TodoListViewModel(
     fun onCustomSectionDiscarded() {
         _uiState.update { it.copy(pendingCustomSectionAfterSectionId = null) }
     }
+    
+    fun onStartEditingSectionName(sectionId: TodoSectionId) {
+        // Only allow editing CUSTOM sections - check is done in UI
+        _uiState.update { 
+            it.copy(
+                editingSectionId = sectionId,
+                expandedInputSectionId = null,
+                expandedSuggestionSectionId = null
+            )
+        }
+    }
+    
+    fun onSectionNameConfirmed(sectionId: TodoSectionId, newName: String) {
+        viewModelScope.launch {
+            renameSectionUseCase.execute(sectionId, newName)
+            _uiState.update { it.copy(editingSectionId = null) }
+        }
+    }
+    
+    fun onSectionNameEditCancelled() {
+        _uiState.update { it.copy(editingSectionId = null) }
+    }
 
     fun onScrollStarted() {
         // Collapse any expanded suggestion pickers when scrolling starts
@@ -279,7 +304,8 @@ class TodoListViewModel(
                     isCompleted = item.isCompleted
                 )
             },
-            canAddDayAfter = section.type == TodoSectionType.DATE_BASED
+            canAddDayAfter = section.type == TodoSectionType.DATE_BASED,
+            canRename = section.type == TodoSectionType.CUSTOM
         )
     }
 
@@ -290,17 +316,30 @@ class TodoListViewModel(
             .sortedBy { it.section.dateRange?.start }
 
         val customSections = filter { it.section.type == TodoSectionType.CUSTOM }
+        val customSectionById = customSections.associateBy { it.section.id }
 
         val result = mutableListOf<SectionWithDisplayName>()
 
         for (dateBased in dateBasedSections) {
             result.add(dateBased)
-            val customAfter = customSections.filter { custom ->
-                val nextId = custom.section.nextSectionId
-                nextId == null || nextId == dateBased.section.id
+            // Find custom sections that are linked after this date-based section
+            // The anchor section's nextSectionId points to the custom section
+            val customSectionId = dateBased.section.nextSectionId
+            if (customSectionId != null) {
+                val customSection = customSectionById[customSectionId]
+                if (customSection != null) {
+                    result.add(customSection)
+                }
             }
-            result.addAll(customAfter)
         }
+        
+        // Add any custom sections that weren't linked to a date-based section
+        // (edge case: custom sections without an anchor)
+        val addedCustomIds = result.filter { it.section.type == TodoSectionType.CUSTOM }
+            .map { it.section.id }
+            .toSet()
+        val orphanedCustomSections = customSections.filter { it.section.id !in addedCustomIds }
+        result.addAll(orphanedCustomSections)
 
         return result
     }
