@@ -3,7 +3,9 @@ package dev.panuszewski.endlesstodo.ui
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +18,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TodoSectionHeader(
     displayName: String,
@@ -50,6 +55,8 @@ fun TodoSectionHeader(
     onStartEditing: () -> Unit = {},
     onConfirmRename: (String) -> Unit = {},
     onCancelEdit: () -> Unit = {},
+    canDelete: Boolean = false,
+    onRequestDelete: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val rotation by animateFloatAsState(
@@ -65,6 +72,7 @@ fun TodoSectionHeader(
         mutableStateOf(displayName) 
     }
     val focusRequester = remember { FocusRequester() }
+    var showContextMenu by remember { mutableStateOf(false) }
     
     // Auto-focus when entering edit mode
     LaunchedEffect(isEditing) {
@@ -117,21 +125,44 @@ fun TodoSectionHeader(
                     }
             )
         } else {
-            Text(
-                text = displayName,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .weight(1f)
-                    .then(
-                        if (canRename) {
-                            Modifier.clickable { onStartEditing() }
-                        } else {
-                            Modifier
+            Box(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = displayName,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .then(
+                            if (canRename || canDelete) {
+                                Modifier.combinedClickable(
+                                    onClick = { if (canRename) onStartEditing() },
+                                    onLongClick = { if (canDelete) showContextMenu = true }
+                                )
+                            } else {
+                                Modifier
+                            }
+                        )
+                )
+                
+                // Context menu for delete action
+                DropdownMenu(
+                    expanded = showContextMenu,
+                    onDismissRequest = { showContextMenu = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { 
+                            Text(
+                                text = "Delete",
+                                color = MaterialTheme.colorScheme.error
+                            ) 
+                        },
+                        onClick = {
+                            showContextMenu = false
+                            onRequestDelete()
                         }
                     )
-            )
+                }
+            }
         }
         
         if (canAddDayAfter) {

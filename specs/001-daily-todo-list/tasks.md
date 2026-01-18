@@ -233,18 +233,18 @@
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T073 [P] [US6c] Write behavioral test for DeleteSectionUseCase: deletes CUSTOM section and cascades to items in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/DeleteSectionUseCaseTest.kt
-- [ ] T074 [P] [US6c] Write behavioral test for DeleteSectionUseCase: rejects deleting DATE_BASED sections
+- [X] T073 [P] [US6c] Write behavioral test for DeleteSectionUseCase: deletes CUSTOM section and cascades to items in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/DeleteSectionUseCaseTest.kt
+- [X] T074 [P] [US6c] Write behavioral test for DeleteSectionUseCase: rejects deleting DATE_BASED sections
 
 ### Implementation for User Story 6c
 
-- [ ] T075 [P] [US6c] Create DeleteSectionUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/DeleteSectionUseCase.kt
-- [ ] T076 [US6c] Create DeleteConfirmationDialog composable in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/DeleteConfirmationDialog.kt
-- [ ] T077 [US6c] Add sectionToDelete state to TodoListViewModel for tracking pending deletion
-- [ ] T078 [US6c] On custom section long-press: show context menu with "Delete" option (alongside drag behavior)
-- [ ] T079 [US6c] On "Delete" tap: show DeleteConfirmationDialog warning about task deletion
-- [ ] T080 [US6c] On confirm: execute DeleteSectionUseCase with collapse animation; on cancel: dismiss dialog
-- [ ] T081 [US6c] Ensure date-based sections do NOT show delete option on long-press
+- [X] T075 [P] [US6c] Create DeleteSectionUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/DeleteSectionUseCase.kt
+- [X] T076 [US6c] Create DeleteConfirmationDialog composable in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/DeleteConfirmationDialog.kt
+- [X] T077 [US6c] Add sectionToDelete state to TodoListViewModel for tracking pending deletion
+- [X] T078 [US6c] On custom section long-press: show context menu with "Delete" option (alongside drag behavior)
+- [X] T079 [US6c] On "Delete" tap: show DeleteConfirmationDialog warning about task deletion
+- [X] T080 [US6c] On confirm: execute DeleteSectionUseCase with collapse animation; on cancel: dismiss dialog
+- [X] T081 [US6c] Ensure date-based sections do NOT show delete option on long-press
 
 **Checkpoint**: User Story 6c complete - can delete custom sections with confirmation
 

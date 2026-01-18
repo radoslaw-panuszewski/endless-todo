@@ -8,6 +8,7 @@ import dev.panuszewski.endlesstodo.application.CreateCustomSectionUseCase
 import dev.panuszewski.endlesstodo.application.CreateSectionUseCase
 import dev.panuszewski.endlesstodo.application.DaySuggestion
 import dev.panuszewski.endlesstodo.application.DaySuggestionService
+import dev.panuszewski.endlesstodo.application.DeleteSectionUseCase
 import dev.panuszewski.endlesstodo.application.GetAllSectionsUseCase
 import dev.panuszewski.endlesstodo.application.RenameSectionUseCase
 import dev.panuszewski.endlesstodo.application.SectionWithDisplayName
@@ -40,7 +41,8 @@ data class TodoListUiState(
     val expandedSuggestionSectionId: TodoSectionId? = null,
     val suggestions: Map<TodoSectionId, List<DaySuggestion>> = emptyMap(),
     val pendingCustomSectionAfterSectionId: TodoSectionId? = null,
-    val editingSectionId: TodoSectionId? = null
+    val editingSectionId: TodoSectionId? = null,
+    val sectionToDelete: TodoSectionUiModel? = null
 )
 
 class TodoListViewModel(
@@ -50,6 +52,7 @@ class TodoListViewModel(
     private val createSectionUseCase: CreateSectionUseCase,
     private val createCustomSectionUseCase: CreateCustomSectionUseCase,
     private val renameSectionUseCase: RenameSectionUseCase,
+    private val deleteSectionUseCase: DeleteSectionUseCase,
     private val sectionRepository: TodoSectionRepository,
     private val daySuggestionService: DaySuggestionService = DaySuggestionService(),
     private val clock: Clock = Clock.System
@@ -189,6 +192,26 @@ class TodoListViewModel(
     fun onSectionNameEditCancelled() {
         _uiState.update { it.copy(editingSectionId = null) }
     }
+    
+    fun onRequestDeleteSection(sectionId: TodoSectionId) {
+        // Find the section in current UI state
+        val section = _uiState.value.sections.find { it.id == sectionId }
+        if (section != null && section.canDelete) {
+            _uiState.update { it.copy(sectionToDelete = section) }
+        }
+    }
+    
+    fun onConfirmDeleteSection() {
+        val section = _uiState.value.sectionToDelete ?: return
+        viewModelScope.launch {
+            deleteSectionUseCase.execute(section.id)
+            _uiState.update { it.copy(sectionToDelete = null) }
+        }
+    }
+    
+    fun onCancelDeleteSection() {
+        _uiState.update { it.copy(sectionToDelete = null) }
+    }
 
     fun onScrollStarted() {
         // Collapse any expanded suggestion pickers when scrolling starts
@@ -305,7 +328,8 @@ class TodoListViewModel(
                 )
             },
             canAddDayAfter = section.type == TodoSectionType.DATE_BASED,
-            canRename = section.type == TodoSectionType.CUSTOM
+            canRename = section.type == TodoSectionType.CUSTOM,
+            canDelete = section.type == TodoSectionType.CUSTOM
         )
     }
 

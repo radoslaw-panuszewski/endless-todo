@@ -96,7 +96,9 @@ fun TodoListScreen(
                             isEditing = uiState.editingSectionId == section.id,
                             onStartEditing = { viewModel.onStartEditingSectionName(section.id) },
                             onConfirmRename = { newName -> viewModel.onSectionNameConfirmed(section.id, newName) },
-                            onCancelEdit = { viewModel.onSectionNameEditCancelled() }
+                            onCancelEdit = { viewModel.onSectionNameEditCancelled() },
+                            canDelete = section.canDelete,
+                            onRequestDelete = { viewModel.onRequestDeleteSection(section.id) }
                         )
                     }
 
@@ -160,5 +162,15 @@ fun TodoListScreen(
                 }
             }
         }
+    }
+    
+    // Delete confirmation dialog
+    uiState.sectionToDelete?.let { section ->
+        DeleteConfirmationDialog(
+            sectionName = section.displayName,
+            taskCount = section.items.size,
+            onConfirm = { viewModel.onConfirmDeleteSection() },
+            onDismiss = { viewModel.onCancelDeleteSection() }
+        )
     }
 }

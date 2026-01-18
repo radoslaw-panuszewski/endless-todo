@@ -11,7 +11,8 @@ data class TodoSectionUiModel(
     val type: TodoSectionType,
     val items: List<TodoItemUiModel>,
     val canAddDayAfter: Boolean = false,
-    val canRename: Boolean = false
+    val canRename: Boolean = false,
+    val canDelete: Boolean = false
 )
 
 data class TodoItemUiModel(
