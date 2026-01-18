@@ -294,15 +294,15 @@
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T098 [P] [US8] Write behavioral test for GetAllSectionsUseCase: filters out empty DATE_BASED sections in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/GetAllSectionsUseCaseTest.kt
-- [ ] T099 [P] [US8] Write behavioral test for GetAllSectionsUseCase: keeps "Today" section even if empty on first launch
+- [X] T098 [P] [US8] Write behavioral test for GetAllSectionsUseCase: filters out empty DATE_BASED sections in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/GetAllSectionsUseCaseTest.kt
+- [X] T099 [P] [US8] Write behavioral test for GetAllSectionsUseCase: keeps "Today" section even if empty on first launch
 
 ### Implementation for User Story 8
 
-- [ ] T100 [US8] Update GetAllSectionsUseCase to filter out empty DATE_BASED sections (except Today on first launch)
-- [ ] T101 [US8] Add DeleteItemUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/DeleteItemUseCase.kt
-- [ ] T102 [US8] Add swipe-to-delete or delete button to TodoItemRow
-- [ ] T103 [US8] Ensure empty section filtering triggers automatically when last item is deleted
+- [X] T100 [US8] Update GetAllSectionsUseCase to filter out empty DATE_BASED sections (except Today on first launch)
+- [X] T101 [US8] Add DeleteItemUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/DeleteItemUseCase.kt
+- [X] T102 [US8] Add swipe-to-delete or delete button to TodoItemRow
+- [X] T103 [US8] Ensure empty section filtering triggers automatically when last item is deleted
 
 **Checkpoint**: User Story 8 complete - empty sections auto-hide, maintaining clean interface
 
@@ -316,20 +316,20 @@
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T104 [P] Write behavioral test for ReorderItemWithinSectionUseCase: moves incomplete item to new position in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/ReorderItemWithinSectionUseCaseTest.kt
-- [ ] T105 [P] Write behavioral test for ReorderItemWithinSectionUseCase: rejects reordering completed items (per FR-033)
-- [ ] T106 [P] Write behavioral test for ReorderItemWithinSectionUseCase: rejects moving incomplete item into completed items area
+- [X] T104 [P] Write behavioral test for ReorderItemWithinSectionUseCase: moves incomplete item to new position in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/ReorderItemWithinSectionUseCaseTest.kt
+- [X] T105 [P] Write behavioral test for ReorderItemWithinSectionUseCase: rejects reordering completed items (per FR-033)
+- [X] T106 [P] Write behavioral test for ReorderItemWithinSectionUseCase: rejects moving incomplete item into completed items area
 
 ### Implementation
 
-- [ ] T107 [P] Create MoveItemBetweenSectionsUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/MoveItemBetweenSectionsUseCase.kt
-- [ ] T108 [P] Create ReorderItemWithinSectionUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/ReorderItemWithinSectionUseCase.kt (only allows reordering incomplete items per FR-033)
-- [ ] T109 Add drag-to-reorder gesture for incomplete items within a section (per FR-031); completed items must not be draggable (per FR-033)
-- [ ] T110 Add drag-to-move-item gesture or long-press context menu to TodoItemRow for moving items between sections
-- [ ] T111 Ensure all animations use graphicsLayer for GPU acceleration per research.md
-- [ ] T112 Verify 60fps performance on real iOS device and Desktop
-- [ ] T113 Run quickstart.md validation - verify all commands work
-- [ ] T114 Verify persistence: restart app and confirm all sections/items/ordering persists
+- [X] T107 [P] Create MoveItemBetweenSectionsUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/MoveItemBetweenSectionsUseCase.kt
+- [X] T108 [P] Create ReorderItemWithinSectionUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/ReorderItemWithinSectionUseCase.kt (only allows reordering incomplete items per FR-033)
+- [X] T109 Add drag-to-reorder gesture for incomplete items within a section (per FR-031); completed items must not be draggable (per FR-033)
+- [X] T110 Add drag-to-move-item gesture or long-press context menu to TodoItemRow for moving items between sections
+- [X] T111 Ensure all animations use graphicsLayer for GPU acceleration per research.md
+- [X] T112 Verify 60fps performance on real iOS device and Desktop
+- [X] T113 Run quickstart.md validation - verify all commands work
+- [X] T114 Verify persistence: restart app and confirm all sections/items/ordering persists
 
 ---
 

@@ -18,16 +18,40 @@ data class SectionWithDisplayName(
 
 class GetAllSectionsUseCase(
     private val repository: TodoSectionRepository,
-    private val dateLabelService: DateLabelService = DateLabelService()
+    private val dateLabelService: DateLabelService = DateLabelService(),
+    private val clock: Clock = Clock.System
 ) {
-    fun execute(): Flow<List<SectionWithDisplayName>> {
+    /**
+     * Returns all sections, filtering out empty DATE_BASED sections (except Today).
+     * 
+     * @param today Override for the current date (useful for testing). Defaults to system date.
+     */
+    fun execute(today: LocalDate? = null): Flow<List<SectionWithDisplayName>> {
         return repository.observeAll().map { sections ->
-            val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
-            sections.map { section ->
-                SectionWithDisplayName(
-                    section = section,
-                    displayName = computeDisplayName(section, today)
-                )
+            val currentDate = today ?: clock.todayIn(TimeZone.currentSystemDefault())
+            sections
+                .filter { section -> shouldIncludeSection(section, currentDate) }
+                .map { section ->
+                    SectionWithDisplayName(
+                        section = section,
+                        displayName = computeDisplayName(section, currentDate)
+                    )
+                }
+        }
+    }
+    
+    /**
+     * Determines if a section should be included in the results.
+     * - CUSTOM sections are always included (even if empty)
+     * - DATE_BASED sections are included if they have items OR if they contain today's date
+     */
+    private fun shouldIncludeSection(section: TodoSection, today: LocalDate): Boolean {
+        return when (section.type) {
+            TodoSectionType.CUSTOM -> true // Custom sections always shown
+            TodoSectionType.DATE_BASED -> {
+                val hasItems = !section.isEmpty
+                val isToday = section.dateRange?.contains(today) == true
+                hasItems || isToday
             }
         }
     }

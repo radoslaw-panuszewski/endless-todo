@@ -8,10 +8,13 @@ import dev.panuszewski.endlesstodo.application.CreateCustomSectionUseCase
 import dev.panuszewski.endlesstodo.application.CreateSectionUseCase
 import dev.panuszewski.endlesstodo.application.DaySuggestion
 import dev.panuszewski.endlesstodo.application.DaySuggestionService
+import dev.panuszewski.endlesstodo.application.DeleteItemUseCase
 import dev.panuszewski.endlesstodo.application.DeleteSectionUseCase
 import dev.panuszewski.endlesstodo.application.GetAllSectionsUseCase
 import dev.panuszewski.endlesstodo.application.MoveSectionUseCase
+import dev.panuszewski.endlesstodo.application.MoveItemBetweenSectionsUseCase
 import dev.panuszewski.endlesstodo.application.RenameSectionUseCase
+import dev.panuszewski.endlesstodo.application.ReorderItemWithinSectionUseCase
 import dev.panuszewski.endlesstodo.application.SectionWithDisplayName
 import dev.panuszewski.endlesstodo.domain.DateRange
 import dev.panuszewski.endlesstodo.domain.TodoSection
@@ -56,7 +59,10 @@ class TodoListViewModel(
     private val createCustomSectionUseCase: CreateCustomSectionUseCase,
     private val renameSectionUseCase: RenameSectionUseCase,
     private val deleteSectionUseCase: DeleteSectionUseCase,
+    private val deleteItemUseCase: DeleteItemUseCase,
     private val moveSectionUseCase: MoveSectionUseCase,
+    private val reorderItemUseCase: ReorderItemWithinSectionUseCase,
+    private val moveItemBetweenSectionsUseCase: MoveItemBetweenSectionsUseCase,
     private val sectionRepository: TodoSectionRepository,
     private val daySuggestionService: DaySuggestionService = DaySuggestionService(),
     private val clock: Clock = Clock.System
@@ -125,6 +131,30 @@ class TodoListViewModel(
             val section = sectionRepository.getById(sectionId) ?: return@launch
             val item = section.items.getOrNull(itemIndex) ?: return@launch
             completeItemUseCase.execute(sectionId, itemIndex, !item.isCompleted)
+        }
+    }
+    
+    fun onDeleteItem(sectionId: TodoSectionId, itemIndex: Int) {
+        viewModelScope.launch {
+            deleteItemUseCase.execute(sectionId, itemIndex)
+        }
+    }
+    
+    fun onReorderItem(sectionId: TodoSectionId, fromIndex: Int, dragOffset: Float) {
+        // Calculate target index based on drag offset
+        // Approximate row height is ~56dp
+        val estimatedRowHeight = 56f
+        val positionsToMove = (dragOffset / estimatedRowHeight).toInt()
+        
+        if (positionsToMove == 0) return
+        
+        val section = _uiState.value.sections.find { it.id == sectionId } ?: return
+        val toIndex = (fromIndex + positionsToMove).coerceIn(0, section.items.size - 1)
+        
+        if (toIndex != fromIndex) {
+            viewModelScope.launch {
+                reorderItemUseCase.execute(sectionId, fromIndex, toIndex)
+            }
         }
     }
 

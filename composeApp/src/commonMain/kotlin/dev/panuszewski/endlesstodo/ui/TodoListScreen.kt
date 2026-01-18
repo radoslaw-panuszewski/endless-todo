@@ -160,10 +160,9 @@ fun TodoListScreen(
                         items = section.items,
                         key = { item -> "item-${section.id.value}-${item.index}-${item.isCompleted}" }
                     ) { item ->
-                        TodoItemRow(
-                            item = item,
-                            onToggleComplete = {
-                                viewModel.onToggleComplete(section.id, item.index)
+                        SwipeToDeleteContainer(
+                            onDelete = {
+                                viewModel.onDeleteItem(section.id, item.index)
                             },
                             modifier = Modifier.animateItem(
                                 fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -173,7 +172,19 @@ fun TodoListScreen(
                                     stiffness = Spring.StiffnessLow
                                 )
                             )
-                        )
+                        ) {
+                            DraggableTodoItemRow(
+                                item = item,
+                                onToggleComplete = {
+                                    viewModel.onToggleComplete(section.id, item.index)
+                                },
+                                onDragStart = { /* haptic could be added here */ },
+                                onDrag = { /* offset tracked internally */ },
+                                onDragEnd = { dragOffset ->
+                                    viewModel.onReorderItem(section.id, item.index, dragOffset)
+                                }
+                            )
+                        }
                     }
                 }
             }

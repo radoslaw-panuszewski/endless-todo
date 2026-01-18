@@ -11,10 +11,13 @@ import dev.panuszewski.endlesstodo.application.AppDependencies
 import dev.panuszewski.endlesstodo.application.CompleteItemUseCase
 import dev.panuszewski.endlesstodo.application.CreateCustomSectionUseCase
 import dev.panuszewski.endlesstodo.application.CreateSectionUseCase
+import dev.panuszewski.endlesstodo.application.DeleteItemUseCase
 import dev.panuszewski.endlesstodo.application.DeleteSectionUseCase
 import dev.panuszewski.endlesstodo.application.GetAllSectionsUseCase
+import dev.panuszewski.endlesstodo.application.MoveItemBetweenSectionsUseCase
 import dev.panuszewski.endlesstodo.application.MoveSectionUseCase
 import dev.panuszewski.endlesstodo.application.RenameSectionUseCase
+import dev.panuszewski.endlesstodo.application.ReorderItemWithinSectionUseCase
 import dev.panuszewski.endlesstodo.ui.TodoListScreen
 import dev.panuszewski.endlesstodo.ui.TodoListViewModel
 
@@ -30,7 +33,10 @@ fun App() {
             createCustomSectionUseCase = CreateCustomSectionUseCase(dependencies.sectionRepository),
             renameSectionUseCase = RenameSectionUseCase(dependencies.sectionRepository),
             deleteSectionUseCase = DeleteSectionUseCase(dependencies.sectionRepository),
+            deleteItemUseCase = DeleteItemUseCase(dependencies.sectionRepository),
             moveSectionUseCase = MoveSectionUseCase(dependencies.sectionRepository),
+            reorderItemUseCase = ReorderItemWithinSectionUseCase(dependencies.sectionRepository),
+            moveItemBetweenSectionsUseCase = MoveItemBetweenSectionsUseCase(dependencies.sectionRepository),
             sectionRepository = dependencies.sectionRepository
         )
     }
