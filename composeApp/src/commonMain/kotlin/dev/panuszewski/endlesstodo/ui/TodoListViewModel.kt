@@ -10,6 +10,7 @@ import dev.panuszewski.endlesstodo.application.DaySuggestion
 import dev.panuszewski.endlesstodo.application.DaySuggestionService
 import dev.panuszewski.endlesstodo.application.DeleteSectionUseCase
 import dev.panuszewski.endlesstodo.application.GetAllSectionsUseCase
+import dev.panuszewski.endlesstodo.application.MoveSectionUseCase
 import dev.panuszewski.endlesstodo.application.RenameSectionUseCase
 import dev.panuszewski.endlesstodo.application.SectionWithDisplayName
 import dev.panuszewski.endlesstodo.domain.DateRange
@@ -42,7 +43,9 @@ data class TodoListUiState(
     val suggestions: Map<TodoSectionId, List<DaySuggestion>> = emptyMap(),
     val pendingCustomSectionAfterSectionId: TodoSectionId? = null,
     val editingSectionId: TodoSectionId? = null,
-    val sectionToDelete: TodoSectionUiModel? = null
+    val sectionToDelete: TodoSectionUiModel? = null,
+    val draggingSectionId: TodoSectionId? = null,
+    val toastMessage: String? = null
 )
 
 class TodoListViewModel(
@@ -53,6 +56,7 @@ class TodoListViewModel(
     private val createCustomSectionUseCase: CreateCustomSectionUseCase,
     private val renameSectionUseCase: RenameSectionUseCase,
     private val deleteSectionUseCase: DeleteSectionUseCase,
+    private val moveSectionUseCase: MoveSectionUseCase,
     private val sectionRepository: TodoSectionRepository,
     private val daySuggestionService: DaySuggestionService = DaySuggestionService(),
     private val clock: Clock = Clock.System
@@ -211,6 +215,65 @@ class TodoListViewModel(
     
     fun onCancelDeleteSection() {
         _uiState.update { it.copy(sectionToDelete = null) }
+    }
+    
+    fun onSectionDragStart(sectionId: TodoSectionId) {
+        _uiState.update { 
+            it.copy(
+                draggingSectionId = sectionId,
+                // Close any expanded elements during drag
+                expandedInputSectionId = null,
+                expandedSuggestionSectionId = null,
+                editingSectionId = null
+            )
+        }
+    }
+    
+    fun onSectionDragEnd(sectionId: TodoSectionId, dragOffset: Float) {
+        // Calculate drop position based on drag offset and section positions
+        val currentSections = _uiState.value.sections
+        val draggingIndex = currentSections.indexOfFirst { it.id == sectionId }
+        
+        if (draggingIndex == -1) {
+            _uiState.update { it.copy(draggingSectionId = null) }
+            return
+        }
+        
+        // Estimate row height (approx 60dp per section header)
+        val estimatedRowHeight = 60f
+        val positionsToMove = (dragOffset / estimatedRowHeight).toInt()
+        
+        if (positionsToMove != 0) {
+            val targetIndex = (draggingIndex + positionsToMove).coerceIn(0, currentSections.size - 1)
+            
+            if (targetIndex != draggingIndex) {
+                // Find the new anchor (the section before the target position)
+                val newAnchor = if (targetIndex > 0) {
+                    currentSections[targetIndex - 1]
+                } else {
+                    // Moving to the very first position - anchor is the first DATE_BASED section
+                    currentSections.firstOrNull { it.type == TodoSectionType.DATE_BASED }
+                }
+                
+                if (newAnchor != null && newAnchor.id != sectionId) {
+                    viewModelScope.launch {
+                        moveSectionUseCase.execute(sectionId, newAnchor.id)
+                    }
+                }
+            }
+        }
+        
+        _uiState.update { it.copy(draggingSectionId = null) }
+    }
+    
+    fun onDateBasedDragAttempt() {
+        _uiState.update { 
+            it.copy(toastMessage = "Date sections can't be moved")
+        }
+    }
+    
+    fun onDismissToast() {
+        _uiState.update { it.copy(toastMessage = null) }
     }
 
     fun onScrollStarted() {

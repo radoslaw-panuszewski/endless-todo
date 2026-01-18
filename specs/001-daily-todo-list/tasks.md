@@ -260,25 +260,25 @@
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T082 [P] [US7] Write behavioral test for MoveSectionUseCase: updates linked list correctly when moving CUSTOM section in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/MoveSectionUseCaseTest.kt
-- [ ] T083 [P] [US7] Write behavioral test for MoveSectionUseCase: rejects moving DATE_BASED sections
+- [X] T082 [P] [US7] Write behavioral test for MoveSectionUseCase: updates linked list correctly when moving CUSTOM section in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/MoveSectionUseCaseTest.kt
+- [X] T083 [P] [US7] Write behavioral test for MoveSectionUseCase: rejects moving DATE_BASED sections
 
 ### Implementation for User Story 7
 
-- [ ] T084 [P] [US7] Create MoveSectionUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/MoveSectionUseCase.kt with linked list reordering logic from data-model.md
-- [ ] T085 [P] [US7] Create HapticFeedback expect declaration with HapticType enum (ERROR, DRAG_START) in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/infrastructure/HapticFeedback.kt
-- [ ] T086 [P] [US7] Implement HapticFeedback actual for iOS using UIImpactFeedbackGenerator in composeApp/src/iosMain/kotlin/dev/panuszewski/endlesstodo/infrastructure/HapticFeedback.ios.kt
-- [ ] T087 [P] [US7] Implement HapticFeedback actual for JVM as no-op in composeApp/src/jvmMain/kotlin/dev/panuszewski/endlesstodo/infrastructure/HapticFeedback.jvm.kt
-- [ ] T088 [P] [US7] Create ToastMessage composable for brief popup messages in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/ToastMessage.kt
-- [ ] T089 [US7] Create DraggableSectionHeader composable with detectDragGesturesAfterLongPress in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/DraggableSectionHeader.kt
-- [ ] T090 [US7] Implement lift effect animation (scale 1.02, elevation 8dp) with Spring during drag
-- [ ] T091 [US7] Add drag offset tracking and graphicsLayer translationY for smooth drag movement
-- [ ] T092 [US7] Implement drop position calculation based on drag Y coordinate
-- [ ] T093 [US7] Add dragging state and toastMessage state to TodoListViewModel
-- [ ] T094 [US7] Connect drag-and-drop to MoveSectionUseCase on drop
-- [ ] T095 [US7] Add haptic feedback trigger on long-press for CUSTOM sections (DRAG_START)
-- [ ] T096 [US7] Add haptic feedback (ERROR) + toast message "Date sections can't be moved" for DATE_BASED sections on long-press
-- [ ] T097 [US7] Replace TodoSectionHeader with DraggableSectionHeader in TodoListScreen
+- [X] T084 [P] [US7] Create MoveSectionUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/MoveSectionUseCase.kt with linked list reordering logic from data-model.md
+- [X] T085 [P] [US7] Create HapticFeedback expect declaration with HapticType enum (ERROR, DRAG_START) in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/infrastructure/HapticFeedback.kt
+- [X] T086 [P] [US7] Implement HapticFeedback actual for iOS using UIImpactFeedbackGenerator in composeApp/src/iosMain/kotlin/dev/panuszewski/endlesstodo/infrastructure/HapticFeedback.ios.kt
+- [X] T087 [P] [US7] Implement HapticFeedback actual for JVM as no-op in composeApp/src/jvmMain/kotlin/dev/panuszewski/endlesstodo/infrastructure/HapticFeedback.jvm.kt
+- [X] T088 [P] [US7] Create ToastMessage composable for brief popup messages in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/ToastMessage.kt
+- [X] T089 [US7] Create DraggableSectionHeader composable with detectDragGesturesAfterLongPress in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/DraggableSectionHeader.kt
+- [X] T090 [US7] Implement lift effect animation (scale 1.02, elevation 8dp) with Spring during drag
+- [X] T091 [US7] Add drag offset tracking and graphicsLayer translationY for smooth drag movement
+- [X] T092 [US7] Implement drop position calculation based on drag Y coordinate
+- [X] T093 [US7] Add dragging state and toastMessage state to TodoListViewModel
+- [X] T094 [US7] Connect drag-and-drop to MoveSectionUseCase on drop
+- [X] T095 [US7] Add haptic feedback trigger on long-press for CUSTOM sections (DRAG_START)
+- [X] T096 [US7] Add haptic feedback (ERROR) + toast message "Date sections can't be moved" for DATE_BASED sections on long-press
+- [X] T097 [US7] Replace TodoSectionHeader with DraggableSectionHeader in TodoListScreen
 
 **Checkpoint**: User Story 7 complete - custom sections can be repositioned via drag-and-drop with feedback
 

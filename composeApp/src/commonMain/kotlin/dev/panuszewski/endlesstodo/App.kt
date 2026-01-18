@@ -13,6 +13,7 @@ import dev.panuszewski.endlesstodo.application.CreateCustomSectionUseCase
 import dev.panuszewski.endlesstodo.application.CreateSectionUseCase
 import dev.panuszewski.endlesstodo.application.DeleteSectionUseCase
 import dev.panuszewski.endlesstodo.application.GetAllSectionsUseCase
+import dev.panuszewski.endlesstodo.application.MoveSectionUseCase
 import dev.panuszewski.endlesstodo.application.RenameSectionUseCase
 import dev.panuszewski.endlesstodo.ui.TodoListScreen
 import dev.panuszewski.endlesstodo.ui.TodoListViewModel
@@ -29,6 +30,7 @@ fun App() {
             createCustomSectionUseCase = CreateCustomSectionUseCase(dependencies.sectionRepository),
             renameSectionUseCase = RenameSectionUseCase(dependencies.sectionRepository),
             deleteSectionUseCase = DeleteSectionUseCase(dependencies.sectionRepository),
+            moveSectionUseCase = MoveSectionUseCase(dependencies.sectionRepository),
             sectionRepository = dependencies.sectionRepository
         )
     }

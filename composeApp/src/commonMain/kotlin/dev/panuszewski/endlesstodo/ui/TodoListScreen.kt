@@ -7,7 +7,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -29,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.panuszewski.endlesstodo.domain.TodoSectionType
+import dev.panuszewski.endlesstodo.infrastructure.HapticFeedback
+import dev.panuszewski.endlesstodo.infrastructure.HapticType
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,6 +38,7 @@ fun TodoListScreen(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val hapticFeedback = remember { HapticFeedback() }
 
     // Refresh date labels when app returns to foreground
     LifecycleResumeEffect(Unit) {
@@ -86,8 +88,10 @@ fun TodoListScreen(
                     val suggestions = uiState.suggestions[section.id] ?: emptyList()
 
                     item(key = "header-${section.id.value}") {
-                        TodoSectionHeader(
+                        DraggableSectionHeader(
+                            sectionId = section.id,
                             displayName = section.displayName,
+                            sectionType = section.type,
                             isExpanded = isInputExpanded,
                             onToggleExpand = { viewModel.onToggleInputExpand(section.id) },
                             canAddDayAfter = section.canAddDayAfter && suggestions.isNotEmpty(),
@@ -98,7 +102,19 @@ fun TodoListScreen(
                             onConfirmRename = { newName -> viewModel.onSectionNameConfirmed(section.id, newName) },
                             onCancelEdit = { viewModel.onSectionNameEditCancelled() },
                             canDelete = section.canDelete,
-                            onRequestDelete = { viewModel.onRequestDeleteSection(section.id) }
+                            onRequestDelete = { viewModel.onRequestDeleteSection(section.id) },
+                            onDragStart = { sectionId ->
+                                hapticFeedback.trigger(HapticType.DRAG_START)
+                                viewModel.onSectionDragStart(sectionId)
+                            },
+                            onDrag = { /* offset tracked internally */ },
+                            onDragEnd = { dragOffset ->
+                                viewModel.onSectionDragEnd(section.id, dragOffset)
+                            },
+                            onDateBasedDragAttempt = {
+                                hapticFeedback.trigger(HapticType.ERROR)
+                                viewModel.onDateBasedDragAttempt()
+                            }
                         )
                     }
 
@@ -173,4 +189,10 @@ fun TodoListScreen(
             onDismiss = { viewModel.onCancelDeleteSection() }
         )
     }
+    
+    // Toast message overlay
+    ToastMessage(
+        message = uiState.toastMessage,
+        onDismiss = { viewModel.onDismissToast() }
+    )
 }
