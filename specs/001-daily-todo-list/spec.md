@@ -202,7 +202,7 @@ As a user, I want only days that have tasks to be visible in my list, so the int
 - What happens when the user's device date changes while the app is open? (Assumption: Headers refresh on app resume)
 - What happens when a task is moved between days? (Assumption: Task moves with appropriate animation to new section)
 - What happens at midnight when "Today" becomes "Yesterday"? (Assumption: Sections relabel appropriately on next app interaction)
-- What happens if a "Weekend" section already has tasks and Saturday arrives? (Assumption: Weekend behaves as a single section until it passes completely)
+- What happens if a "Weekend" section already has tasks and Saturday arrives? (Resolved: Weekend behaves as a single section until it passes completely - see FR-039)
 - How are tasks ordered within a day? (Resolved: New tasks appear at top; incomplete tasks can be reordered by user; completed tasks stay at bottom and cannot be reordered - see FR-030 to FR-033)
 - What happens when suggestions are expanded and user scrolls the list? (Assumption: Suggestion list collapses on scroll)
 - What if all possible future days already have sections? (Assumption: "+" button does not appear when there are no available days to add)
@@ -260,6 +260,7 @@ As a user, I want only days that have tasks to be visible in my list, so the int
 - **FR-036**: System MUST discard unsaved custom section if user taps outside or taps "X" without entering a name
 - **FR-037**: System MUST rotate the "+" button to "X" during custom section name entry (same as task input)
 - **FR-038**: System MUST NOT allow renaming of date-based sections (tap on header has no effect)
+- **FR-039**: System MUST treat multi-day range sections (e.g., "Weekend") as a single unit until all days in the range have passed; the section's display name follows the same human-friendly rules as single-day sections based on its start date
 
 ### Key Entities
 

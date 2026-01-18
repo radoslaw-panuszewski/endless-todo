@@ -99,8 +99,6 @@ composeApp/
 │   │       ├── DeleteConfirmationDialog.kt # Confirmation dialog for section deletion
 │   │       ├── TodoListScreen.kt           # Main scrollable list screen
 │   │       └── TodoListViewModel.kt        # UI state management
-│   ├── androidMain/kotlin/dev/panuszewski/endlesstodo/
-│   │   └── HapticFeedback.android.kt       # Android haptic implementation
 │   ├── iosMain/kotlin/dev/panuszewski/endlesstodo/
 │   │   ├── MainViewController.kt           # iOS entry, existing
 │   │   └── HapticFeedback.ios.kt           # iOS haptic implementation

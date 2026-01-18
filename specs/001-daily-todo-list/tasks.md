@@ -18,7 +18,6 @@
 - **Compose Multiplatform**: `composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/`
 - **iOS Specific**: `composeApp/src/iosMain/kotlin/dev/panuszewski/endlesstodo/`
 - **JVM Specific**: `composeApp/src/jvmMain/kotlin/dev/panuszewski/endlesstodo/`
-- **Android Specific**: `composeApp/src/androidMain/kotlin/dev/panuszewski/endlesstodo/`
 - **SQLDelight**: `composeApp/src/commonMain/sqldelight/dev/panuszewski/endlesstodo/`
 
 ---
@@ -130,7 +129,7 @@
 
 - [ ] T039 [P] [US4] Write behavioral test for DateLabelService: today returns "Today" in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/DateLabelServiceTest.kt
 - [ ] T040 [P] [US4] Write behavioral test for DateLabelService: tomorrow, day after tomorrow, yesterday, day before yesterday cases
-- [ ] T041 [P] [US4] Write behavioral test for DateLabelService: weekday names (3-7 days future), "Last [weekday]" (3-7 days past)
+- [ ] T041 [P] [US4] Write behavioral test for DateLabelService: weekday names (3-6 days future), "Last [weekday]" (3-7 days past)
 - [ ] T042 [P] [US4] Write behavioral test for DateLabelService: "Month, Dayth" format (>7 days), year included for different year
 
 ### Implementation for User Story 4
@@ -270,17 +269,16 @@
 - [ ] T085 [P] [US7] Create HapticFeedback expect declaration with HapticType enum (ERROR, DRAG_START) in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/infrastructure/HapticFeedback.kt
 - [ ] T086 [P] [US7] Implement HapticFeedback actual for iOS using UIImpactFeedbackGenerator in composeApp/src/iosMain/kotlin/dev/panuszewski/endlesstodo/infrastructure/HapticFeedback.ios.kt
 - [ ] T087 [P] [US7] Implement HapticFeedback actual for JVM as no-op in composeApp/src/jvmMain/kotlin/dev/panuszewski/endlesstodo/infrastructure/HapticFeedback.jvm.kt
-- [ ] T088 [P] [US7] Implement HapticFeedback actual for Android using HapticFeedbackConstants in composeApp/src/androidMain/kotlin/dev/panuszewski/endlesstodo/infrastructure/HapticFeedback.android.kt
-- [ ] T089 [P] [US7] Create ToastMessage composable for brief popup messages in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/ToastMessage.kt
-- [ ] T090 [US7] Create DraggableSectionHeader composable with detectDragGesturesAfterLongPress in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/DraggableSectionHeader.kt
-- [ ] T091 [US7] Implement lift effect animation (scale 1.02, elevation 8dp) with Spring during drag
-- [ ] T092 [US7] Add drag offset tracking and graphicsLayer translationY for smooth drag movement
-- [ ] T093 [US7] Implement drop position calculation based on drag Y coordinate
-- [ ] T094 [US7] Add dragging state and toastMessage state to TodoListViewModel
-- [ ] T095 [US7] Connect drag-and-drop to MoveSectionUseCase on drop
-- [ ] T096 [US7] Add haptic feedback trigger on long-press for CUSTOM sections (DRAG_START)
-- [ ] T097 [US7] Add haptic feedback (ERROR) + toast message "Date sections can't be moved" for DATE_BASED sections on long-press
-- [ ] T098 [US7] Replace TodoSectionHeader with DraggableSectionHeader in TodoListScreen
+- [ ] T088 [P] [US7] Create ToastMessage composable for brief popup messages in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/ToastMessage.kt
+- [ ] T089 [US7] Create DraggableSectionHeader composable with detectDragGesturesAfterLongPress in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/ui/DraggableSectionHeader.kt
+- [ ] T090 [US7] Implement lift effect animation (scale 1.02, elevation 8dp) with Spring during drag
+- [ ] T091 [US7] Add drag offset tracking and graphicsLayer translationY for smooth drag movement
+- [ ] T092 [US7] Implement drop position calculation based on drag Y coordinate
+- [ ] T093 [US7] Add dragging state and toastMessage state to TodoListViewModel
+- [ ] T094 [US7] Connect drag-and-drop to MoveSectionUseCase on drop
+- [ ] T095 [US7] Add haptic feedback trigger on long-press for CUSTOM sections (DRAG_START)
+- [ ] T096 [US7] Add haptic feedback (ERROR) + toast message "Date sections can't be moved" for DATE_BASED sections on long-press
+- [ ] T097 [US7] Replace TodoSectionHeader with DraggableSectionHeader in TodoListScreen
 
 **Checkpoint**: User Story 7 complete - custom sections can be repositioned via drag-and-drop with feedback
 
@@ -296,15 +294,15 @@
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T099 [P] [US8] Write behavioral test for GetAllSectionsUseCase: filters out empty DATE_BASED sections in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/GetAllSectionsUseCaseTest.kt
-- [ ] T100 [P] [US8] Write behavioral test for GetAllSectionsUseCase: keeps "Today" section even if empty on first launch
+- [ ] T098 [P] [US8] Write behavioral test for GetAllSectionsUseCase: filters out empty DATE_BASED sections in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/GetAllSectionsUseCaseTest.kt
+- [ ] T099 [P] [US8] Write behavioral test for GetAllSectionsUseCase: keeps "Today" section even if empty on first launch
 
 ### Implementation for User Story 8
 
-- [ ] T101 [US8] Update GetAllSectionsUseCase to filter out empty DATE_BASED sections (except Today on first launch)
-- [ ] T102 [US8] Add DeleteItemUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/DeleteItemUseCase.kt
-- [ ] T103 [US8] Add swipe-to-delete or delete button to TodoItemRow
-- [ ] T104 [US8] Ensure empty section filtering triggers automatically when last item is deleted
+- [ ] T100 [US8] Update GetAllSectionsUseCase to filter out empty DATE_BASED sections (except Today on first launch)
+- [ ] T101 [US8] Add DeleteItemUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/DeleteItemUseCase.kt
+- [ ] T102 [US8] Add swipe-to-delete or delete button to TodoItemRow
+- [ ] T103 [US8] Ensure empty section filtering triggers automatically when last item is deleted
 
 **Checkpoint**: User Story 8 complete - empty sections auto-hide, maintaining clean interface
 
@@ -314,14 +312,24 @@
 
 **Purpose**: Additional use cases, refinements, and app-wide improvements
 
-- [ ] T105 [P] Create MoveItemBetweenSectionsUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/MoveItemBetweenSectionsUseCase.kt
-- [ ] T106 [P] Create ReorderItemWithinSectionUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/ReorderItemWithinSectionUseCase.kt (only allows reordering incomplete items per FR-033)
-- [ ] T107 Add drag-to-reorder gesture for incomplete items within a section (per FR-031); completed items must not be draggable (per FR-033)
-- [ ] T108 Add drag-to-move-item gesture or long-press context menu to TodoItemRow for moving items between sections
-- [ ] T109 Ensure all animations use graphicsLayer for GPU acceleration per research.md
-- [ ] T110 Verify 60fps performance on real iOS device and Desktop
-- [ ] T111 Run quickstart.md validation - verify all commands work
-- [ ] T112 Verify persistence: restart app and confirm all sections/items/ordering persists
+### Tests for Item Reordering (FR-031, FR-033)
+
+> **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
+
+- [ ] T104 [P] Write behavioral test for ReorderItemWithinSectionUseCase: moves incomplete item to new position in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/ReorderItemWithinSectionUseCaseTest.kt
+- [ ] T105 [P] Write behavioral test for ReorderItemWithinSectionUseCase: rejects reordering completed items (per FR-033)
+- [ ] T106 [P] Write behavioral test for ReorderItemWithinSectionUseCase: rejects moving incomplete item into completed items area
+
+### Implementation
+
+- [ ] T107 [P] Create MoveItemBetweenSectionsUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/MoveItemBetweenSectionsUseCase.kt
+- [ ] T108 [P] Create ReorderItemWithinSectionUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/ReorderItemWithinSectionUseCase.kt (only allows reordering incomplete items per FR-033)
+- [ ] T109 Add drag-to-reorder gesture for incomplete items within a section (per FR-031); completed items must not be draggable (per FR-033)
+- [ ] T110 Add drag-to-move-item gesture or long-press context menu to TodoItemRow for moving items between sections
+- [ ] T111 Ensure all animations use graphicsLayer for GPU acceleration per research.md
+- [ ] T112 Verify 60fps performance on real iOS device and Desktop
+- [ ] T113 Run quickstart.md validation - verify all commands work
+- [ ] T114 Verify persistence: restart app and confirm all sections/items/ordering persists
 
 ---
 
@@ -398,16 +406,15 @@ Task T043: "Create DateLabelService..."
 
 ```bash
 # Launch all tests in parallel FIRST:
-Task T064: "Write behavioral test for MoveSectionUseCase: updates linked list..."
-Task T065: "Write behavioral test for MoveSectionUseCase: rejects moving DATE_BASED..."
+Task T082: "Write behavioral test for MoveSectionUseCase: updates linked list..."
+Task T083: "Write behavioral test for MoveSectionUseCase: rejects moving DATE_BASED..."
 
 # Verify tests FAIL, then launch parallelizable implementation tasks:
-Task T066: "Create MoveSectionUseCase in .../application/MoveSectionUseCase.kt"
-Task T067: "Create HapticFeedback expect in .../infrastructure/HapticFeedback.kt"
-Task T068: "Implement HapticFeedback for iOS in .../infrastructure/HapticFeedback.ios.kt"
-Task T069: "Implement HapticFeedback for JVM in .../infrastructure/HapticFeedback.jvm.kt"
-Task T070: "Implement HapticFeedback for Android in .../infrastructure/HapticFeedback.android.kt"
-Task T071: "Create ToastMessage composable in .../ui/ToastMessage.kt"
+Task T084: "Create MoveSectionUseCase in .../application/MoveSectionUseCase.kt"
+Task T085: "Create HapticFeedback expect in .../infrastructure/HapticFeedback.kt"
+Task T086: "Implement HapticFeedback for iOS in .../infrastructure/HapticFeedback.ios.kt"
+Task T087: "Implement HapticFeedback for JVM in .../infrastructure/HapticFeedback.jvm.kt"
+Task T088: "Create ToastMessage composable in .../ui/ToastMessage.kt"
 ```
 
 ---
