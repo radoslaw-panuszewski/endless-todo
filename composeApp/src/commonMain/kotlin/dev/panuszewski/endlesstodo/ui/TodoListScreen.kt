@@ -117,8 +117,18 @@ fun TodoListScreen(
                                 suggestions = suggestions,
                                 isExpanded = isSuggestionExpanded,
                                 onSuggestionSelected = { suggestion ->
-                                    viewModel.onSuggestionSelected(suggestion)
+                                    viewModel.onSuggestionSelected(section.id, suggestion)
                                 }
+                            )
+                        }
+                    }
+                    
+                    // Pending custom section input (shows after this section if it's the anchor)
+                    if (uiState.pendingCustomSectionAfterSectionId == section.id) {
+                        item(key = "custom-input-${section.id.value}") {
+                            PendingCustomSectionInput(
+                                onConfirm = { name -> viewModel.onCustomSectionNameConfirmed(name) },
+                                onDiscard = { viewModel.onCustomSectionDiscarded() }
                             )
                         }
                     }

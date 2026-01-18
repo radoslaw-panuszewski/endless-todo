@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.panuszewski.endlesstodo.application.AddItemToSectionUseCase
 import dev.panuszewski.endlesstodo.application.CompleteItemUseCase
+import dev.panuszewski.endlesstodo.application.CreateCustomSectionUseCase
 import dev.panuszewski.endlesstodo.application.CreateSectionUseCase
 import dev.panuszewski.endlesstodo.application.DaySuggestion
 import dev.panuszewski.endlesstodo.application.DaySuggestionService
@@ -36,7 +37,8 @@ data class TodoListUiState(
     val isLoading: Boolean = true,
     val expandedInputSectionId: TodoSectionId? = null,
     val expandedSuggestionSectionId: TodoSectionId? = null,
-    val suggestions: Map<TodoSectionId, List<DaySuggestion>> = emptyMap()
+    val suggestions: Map<TodoSectionId, List<DaySuggestion>> = emptyMap(),
+    val pendingCustomSectionAfterSectionId: TodoSectionId? = null
 )
 
 class TodoListViewModel(
@@ -44,6 +46,7 @@ class TodoListViewModel(
     private val addItemToSectionUseCase: AddItemToSectionUseCase,
     private val completeItemUseCase: CompleteItemUseCase,
     private val createSectionUseCase: CreateSectionUseCase,
+    private val createCustomSectionUseCase: CreateCustomSectionUseCase,
     private val sectionRepository: TodoSectionRepository,
     private val daySuggestionService: DaySuggestionService = DaySuggestionService(),
     private val clock: Clock = Clock.System
@@ -129,12 +132,37 @@ class TodoListViewModel(
         }
     }
 
-    fun onSuggestionSelected(suggestion: DaySuggestion) {
+    fun onSuggestionSelected(anchorSectionId: TodoSectionId, suggestion: DaySuggestion) {
         viewModelScope.launch {
-            createSectionUseCase.execute(suggestion.dateRange)
-            // Collapse the suggestion picker after selection
-            _uiState.update { it.copy(expandedSuggestionSectionId = null) }
+            when (suggestion) {
+                is DaySuggestion.DateBased -> {
+                    createSectionUseCase.execute(suggestion.dateRange)
+                    // Collapse the suggestion picker after selection
+                    _uiState.update { it.copy(expandedSuggestionSectionId = null) }
+                }
+                is DaySuggestion.Custom -> {
+                    // Start custom section creation flow
+                    _uiState.update { 
+                        it.copy(
+                            expandedSuggestionSectionId = null,
+                            pendingCustomSectionAfterSectionId = anchorSectionId
+                        )
+                    }
+                }
+            }
         }
+    }
+    
+    fun onCustomSectionNameConfirmed(name: String) {
+        val anchorSectionId = _uiState.value.pendingCustomSectionAfterSectionId ?: return
+        viewModelScope.launch {
+            createCustomSectionUseCase.execute(name, anchorSectionId)
+            _uiState.update { it.copy(pendingCustomSectionAfterSectionId = null) }
+        }
+    }
+    
+    fun onCustomSectionDiscarded() {
+        _uiState.update { it.copy(pendingCustomSectionAfterSectionId = null) }
     }
 
     fun onScrollStarted() {

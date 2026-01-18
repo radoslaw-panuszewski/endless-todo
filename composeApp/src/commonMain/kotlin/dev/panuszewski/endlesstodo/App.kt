@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import dev.panuszewski.endlesstodo.application.AddItemToSectionUseCase
 import dev.panuszewski.endlesstodo.application.AppDependencies
 import dev.panuszewski.endlesstodo.application.CompleteItemUseCase
+import dev.panuszewski.endlesstodo.application.CreateCustomSectionUseCase
 import dev.panuszewski.endlesstodo.application.CreateSectionUseCase
 import dev.panuszewski.endlesstodo.application.GetAllSectionsUseCase
 import dev.panuszewski.endlesstodo.ui.TodoListScreen
@@ -23,6 +24,7 @@ fun App() {
             addItemToSectionUseCase = AddItemToSectionUseCase(dependencies.sectionRepository),
             completeItemUseCase = CompleteItemUseCase(dependencies.sectionRepository),
             createSectionUseCase = CreateSectionUseCase(dependencies.sectionRepository),
+            createCustomSectionUseCase = CreateCustomSectionUseCase(dependencies.sectionRepository),
             sectionRepository = dependencies.sectionRepository
         )
     }

@@ -181,18 +181,18 @@
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T057 [P] [US6] Write behavioral test for CreateCustomSectionUseCase: creates CUSTOM section with name and null dateRange in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/CreateCustomSectionUseCaseTest.kt
-- [ ] T058 [P] [US6] Write behavioral test for custom section positioning: section placed after anchor section
-- [ ] T059 [P] [US6] Write behavioral test for custom section discard: section not saved if name is empty
+- [X] T057 [P] [US6] Write behavioral test for CreateCustomSectionUseCase: creates CUSTOM section with name and null dateRange in composeApp/src/commonTest/kotlin/dev/panuszewski/endlesstodo/CreateCustomSectionUseCaseTest.kt
+- [X] T058 [P] [US6] Write behavioral test for custom section positioning: section placed after anchor section
+- [X] T059 [P] [US6] Write behavioral test for custom section discard: section not saved if name is empty
 
 ### Implementation for User Story 6
 
-- [ ] T060 [P] [US6] Create CreateCustomSectionUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/CreateCustomSectionUseCase.kt
-- [ ] T061 [US6] Add "Custom" option as the LAST item in DaySuggestionPicker suggestions (always present per FR-034)
-- [ ] T062 [US6] Add pendingCustomSectionAfterSectionId state to TodoListViewModel for tracking unsaved custom section location
-- [ ] T063 [US6] When "Custom" is selected: collapse suggestions, rotate "+" to "X", immediately show new section with empty editable header and keyboard focus
-- [ ] T064 [US6] Handle custom section name confirmation (Enter/Return): save section via CreateCustomSectionUseCase, rotate "X" back to "+"
-- [ ] T065 [US6] Handle custom section discard (tap "X" or tap outside without name): remove unsaved section, rotate "X" back to "+" (per FR-036)
+- [X] T060 [P] [US6] Create CreateCustomSectionUseCase in composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/application/CreateCustomSectionUseCase.kt
+- [X] T061 [US6] Add "Custom" option as the LAST item in DaySuggestionPicker suggestions (always present per FR-034)
+- [X] T062 [US6] Add pendingCustomSectionAfterSectionId state to TodoListViewModel for tracking unsaved custom section location
+- [X] T063 [US6] When "Custom" is selected: collapse suggestions, rotate "+" to "X", immediately show new section with empty editable header and keyboard focus
+- [X] T064 [US6] Handle custom section name confirmation (Enter/Return): save section via CreateCustomSectionUseCase, rotate "X" back to "+"
+- [X] T065 [US6] Handle custom section discard (tap "X" or tap outside without name): remove unsaved section, rotate "X" back to "+" (per FR-036)
 
 **Checkpoint**: User Story 6 complete - can create custom sections with immediate inline naming
 

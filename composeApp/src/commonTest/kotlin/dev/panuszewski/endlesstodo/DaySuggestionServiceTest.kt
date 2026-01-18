@@ -1,5 +1,6 @@
 package dev.panuszewski.endlesstodo
 
+import dev.panuszewski.endlesstodo.application.DaySuggestion
 import dev.panuszewski.endlesstodo.application.DaySuggestionService
 import dev.panuszewski.endlesstodo.domain.DateRange
 import dev.panuszewski.endlesstodo.domain.TodoSection
@@ -27,6 +28,10 @@ class DaySuggestionServiceTest {
             type = TodoSectionType.DATE_BASED
         )
     }
+    
+    private fun List<DaySuggestion>.dateBasedSuggestions(): List<DaySuggestion.DateBased> {
+        return filterIsInstance<DaySuggestion.DateBased>()
+    }
 
     @Test
     fun `suggestions start from tomorrow when anchor is today`() {
@@ -46,8 +51,9 @@ class DaySuggestionServiceTest {
         )
 
         // Then
-        assertTrue(suggestions.isNotEmpty())
-        val firstSuggestion = suggestions.first()
+        val dateSuggestions = suggestions.dateBasedSuggestions()
+        assertTrue(dateSuggestions.isNotEmpty())
+        val firstSuggestion = dateSuggestions.first()
         assertEquals(LocalDate(2026, 1, 17), firstSuggestion.dateRange.start)
     }
 
@@ -73,7 +79,7 @@ class DaySuggestionServiceTest {
         )
 
         // Then
-        val suggestionDates = suggestions.map { it.dateRange.start }
+        val suggestionDates = suggestions.dateBasedSuggestions().map { it.dateRange.start }
         assertFalse(suggestionDates.contains(LocalDate(2026, 1, 17)), "Tomorrow should be excluded")
     }
 
@@ -118,7 +124,7 @@ class DaySuggestionServiceTest {
         )
 
         // Then - Weekend should start on Saturday Jan 17
-        val weekendSuggestion = suggestions.find { it.label == "Weekend" }
+        val weekendSuggestion = suggestions.dateBasedSuggestions().find { it.label == "Weekend" }
         assertTrue(weekendSuggestion != null, "Weekend suggestion should be present")
         assertEquals(LocalDate(2026, 1, 17), weekendSuggestion.dateRange.start) // Saturday
         assertEquals(LocalDate(2026, 1, 18), weekendSuggestion.dateRange.endInclusive) // Sunday
@@ -169,8 +175,9 @@ class DaySuggestionServiceTest {
         )
 
         // Then - first suggestion should be Sunday Jan 18
-        assertTrue(suggestions.isNotEmpty())
-        val firstSuggestion = suggestions.first()
+        val dateSuggestions = suggestions.dateBasedSuggestions()
+        assertTrue(dateSuggestions.isNotEmpty())
+        val firstSuggestion = dateSuggestions.first()
         assertEquals(LocalDate(2026, 1, 18), firstSuggestion.dateRange.start)
     }
 
@@ -193,14 +200,15 @@ class DaySuggestionServiceTest {
         )
 
         // Then - first suggestion should be Monday Jan 19
-        assertTrue(suggestions.isNotEmpty())
-        val firstSuggestion = suggestions.first()
+        val dateSuggestions = suggestions.dateBasedSuggestions()
+        assertTrue(dateSuggestions.isNotEmpty())
+        val firstSuggestion = dateSuggestions.first()
         assertEquals(LocalDate(2026, 1, 19), firstSuggestion.dateRange.start)
         assertEquals(DayOfWeek.MONDAY, firstSuggestion.dateRange.start.dayOfWeek)
     }
 
     @Test
-    fun `returns empty suggestions when no gap exists between anchor and next section`() {
+    fun `returns only Custom suggestion when no gap exists between anchor and next section`() {
         // Given - Today and Tomorrow exist consecutively
         val today = friday
         val todaySection = createDateBasedSection(
@@ -222,8 +230,9 @@ class DaySuggestionServiceTest {
             nextSection = tomorrowSection
         )
 
-        // Then - no gap, so no suggestions
-        assertTrue(suggestions.isEmpty())
+        // Then - no date-based suggestions, only Custom
+        assertEquals(1, suggestions.size)
+        assertTrue(suggestions.first() is DaySuggestion.Custom)
     }
 
     @Test
@@ -249,7 +258,31 @@ class DaySuggestionServiceTest {
         )
 
         // Then - only dates before Jan 20 should be available
-        val suggestionDates = suggestions.map { it.dateRange.start }
+        val suggestionDates = suggestions.dateBasedSuggestions().map { it.dateRange.start }
         assertTrue(suggestionDates.all { it < LocalDate(2026, 1, 20) })
     }
+    
+    @Test
+    fun `suggestions always include Custom as last option`() {
+        // Given
+        val today = friday
+        val todaySection = createDateBasedSection(
+            name = "Today",
+            dateRange = DateRange.singleDay(today)
+        )
+        val existingSections = listOf(todaySection)
+
+        // When
+        val suggestions = service.getSuggestions(
+            anchorSection = todaySection,
+            existingSections = existingSections,
+            today = today
+        )
+
+        // Then
+        assertTrue(suggestions.isNotEmpty())
+        assertTrue(suggestions.last() is DaySuggestion.Custom)
+        assertEquals("Custom", suggestions.last().label)
+    }
 }
+
