@@ -17,7 +17,7 @@
 │  │                                                        │ │
 │  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐ │ │
 │  │  │  TodoItem    │  │  TodoItem    │  │  TodoItem    │ │ │
-│  │  │  (Entity)    │  │  (Entity)    │  │  (Entity)    │ │ │
+│  │  │(Value Object)│  │(Value Object)│  │(Value Object)│ │ │
 │  │  └──────────────┘  └──────────────┘  └──────────────┘ │ │
 │  └────────────────────────────────────────────────────────┘ │
 └─────────────────────────────────────────────────────────────┘
@@ -65,16 +65,16 @@ The central domain entity representing a group of tasks. Serves as the consisten
 
 **Behavior Methods**:
 ```kotlin
-// Item operations
-fun addItem(title: String): TodoSection
-fun removeItem(itemId: TodoItemId): TodoSection
-fun completeItem(itemId: TodoItemId): TodoSection
-fun uncompleteItem(itemId: TodoItemId): TodoSection
-fun renameItem(itemId: TodoItemId, newTitle: String): TodoSection
+// Item operations (items identified by index in the list)
+fun addItem(title: String)
+fun removeItem(index: Int)
+fun completeItem(index: Int)
+fun uncompleteItem(index: Int)
+fun renameItem(index: Int, newTitle: String)
 
 // Ordering operations
-fun placeSectionRightAfter(sectionToPlace: TodoSection): TodoSection
-fun removeSectionAfter(): TodoSection
+fun placeRightAfter(sectionId: TodoSectionId)
+fun removeSectionAfter()
 ```
 
 ### Section Ordering
@@ -126,19 +126,17 @@ User B wants to place "Someday" after Today
 
 Both operations require modifying Today's association with CUSTOM sections. The operation goes through the DATE_BASED section as the anchor point, and optimistic locking detects the conflict.
 
-### TodoItem (Entity within Aggregate)
+### TodoItem (Value Object)
 
-A task owned by a TodoSection. Cannot exist independently.
+An immutable task owned by a TodoSection. Cannot exist independently. Order is determined by position in the `TodoSection.items` list. Items are identified by their index in the list, not by a unique ID.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `id` | `TodoItemId` (String) | Yes | Unique identifier, auto-generated UUID |
 | `title` | `String` | Yes | Task description (non-blank) |
 | `isCompleted` | `Boolean` | Yes | Completion status, default `false` |
-| `sortOrder` | `Int` | Yes | Position within the section |
 | `createdAt` | `Instant` | Yes | Timestamp of creation |
 
-**Note**: TodoItem no longer has `dateRange` - the schedule is determined by the owning TodoSection.
+**Note**: TodoItem no longer has `dateRange` - the schedule is determined by the owning TodoSection. Item ordering is determined by position in the list.
 
 **Validation Rules**:
 - `title` must not be blank
@@ -190,12 +188,10 @@ enum class TodoSectionType {
             ▼
 ┌─────────────────────────┐
 │      TodoItem           │
-│      (Entity)           │
+│    (Value Object)       │
 │                         │
-│  id: TodoItemId         │
 │  title: String          │
 │  isCompleted: Boolean   │
-│  sortOrder: Int         │
 └─────────────────────────┘
 ```
 
@@ -226,17 +222,16 @@ CREATE INDEX idx_section_next ON TodoSectionEntity(nextSectionId);
 
 -- TodoItem table (owned by TodoSection)
 CREATE TABLE TodoItemEntity (
-    id TEXT NOT NULL PRIMARY KEY,
     sectionId TEXT NOT NULL,
+    position INTEGER NOT NULL,
     title TEXT NOT NULL,
     isCompleted INTEGER NOT NULL DEFAULT 0,
-    sortOrder INTEGER NOT NULL,
     createdAt TEXT NOT NULL,
+    PRIMARY KEY (sectionId, position),
     FOREIGN KEY (sectionId) REFERENCES TodoSectionEntity(id) ON DELETE CASCADE
 );
 
 CREATE INDEX idx_item_section ON TodoItemEntity(sectionId);
-CREATE INDEX idx_item_sort ON TodoItemEntity(sectionId, sortOrder);
 
 -- Queries for TodoSection
 selectAllSections:
@@ -258,14 +253,20 @@ DELETE FROM TodoSectionEntity WHERE id = ?;
 
 -- Queries for TodoItem (always scoped to section)
 selectItemsBySection:
-SELECT * FROM TodoItemEntity WHERE sectionId = ? ORDER BY isCompleted ASC, sortOrder ASC;
+SELECT * FROM TodoItemEntity WHERE sectionId = ? ORDER BY position ASC;
 
-upsertItem:
-INSERT OR REPLACE INTO TodoItemEntity(id, sectionId, title, isCompleted, sortOrder, createdAt)
-VALUES (?, ?, ?, ?, ?, ?);
+insertItem:
+INSERT INTO TodoItemEntity(sectionId, position, title, isCompleted, createdAt)
+VALUES (?, ?, ?, ?, ?);
 
-deleteItemById:
-DELETE FROM TodoItemEntity WHERE id = ?;
+updateItem:
+UPDATE TodoItemEntity SET title = ?, isCompleted = ? WHERE sectionId = ? AND position = ?;
+
+deleteItem:
+DELETE FROM TodoItemEntity WHERE sectionId = ? AND position = ?;
+
+deleteAllItemsBySection:
+DELETE FROM TodoItemEntity WHERE sectionId = ?;
 ```
 
 **Notes**:
@@ -279,10 +280,6 @@ DELETE FROM TodoItemEntity WHERE id = ?;
 // domain/TodoSectionId.kt
 @JvmInline
 value class TodoSectionId(val value: String = uuid4().toString())
-
-// domain/TodoItemId.kt
-@JvmInline
-value class TodoItemId(val value: String = uuid4().toString())
 
 // domain/TodoSectionType.kt
 enum class TodoSectionType {
@@ -318,37 +315,37 @@ data class DateRange(
     }
 }
 
-// domain/TodoItem.kt (Entity within Aggregate)
+// domain/TodoItem.kt (Value Object)
 data class TodoItem(
-    val id: TodoItemId = TodoItemId(),
     val title: String,
     val isCompleted: Boolean = false,
-    val sortOrder: Int,
     val createdAt: Instant = Clock.System.now()
 ) {
     init {
         require(title.isNotBlank()) { "Title cannot be blank" }
     }
     
-    internal fun complete(): TodoItem = copy(isCompleted = true)
-    internal fun uncomplete(): TodoItem = copy(isCompleted = false)
-    internal fun rename(newTitle: String): TodoItem {
+    fun complete(): TodoItem = copy(isCompleted = true)
+    fun uncomplete(): TodoItem = copy(isCompleted = false)
+    fun rename(newTitle: String): TodoItem {
         require(newTitle.isNotBlank()) { "Title cannot be blank" }
         return copy(title = newTitle)
     }
-    internal fun reorder(newSortOrder: Int): TodoItem = copy(sortOrder = newSortOrder)
 }
 
 // domain/TodoSection.kt (Aggregate Root)
-data class TodoSection(
+class TodoSection(
     val id: TodoSectionId = TodoSectionId(),
-    val name: String,
+    var name: String,
     val dateRange: DateRange? = null,
     val type: TodoSectionType,
-    val nextSectionId: TodoSectionId? = null,
-    val items: List<TodoItem> = emptyList(),
+    var nextSectionId: TodoSectionId? = null,
+    items: List<TodoItem> = emptyList(),
     val createdAt: Instant = Clock.System.now()
 ) {
+    private val _items: MutableList<TodoItem> = items.toMutableList()
+    val items: List<TodoItem> get() = _items.toList()
+    
     init {
         require(name.isNotBlank()) { "Name cannot be blank" }
         when (type) {
@@ -361,72 +358,76 @@ data class TodoSection(
         }
     }
     
-    val isEmpty: Boolean get() = items.isEmpty()
-    val completedCount: Int get() = items.count { it.isCompleted }
-    val totalCount: Int get() = items.size
-    val incompleteItems: List<TodoItem> get() = items.filter { !it.isCompleted }
-    val completedItems: List<TodoItem> get() = items.filter { it.isCompleted }
+    val isEmpty: Boolean get() = _items.isEmpty()
+    val completedCount: Int get() = _items.count { it.isCompleted }
+    val totalCount: Int get() = _items.size
+    val incompleteItems: List<TodoItem> get() = _items.filter { !it.isCompleted }
+    val completedItems: List<TodoItem> get() = _items.filter { it.isCompleted }
     
-    // === Item operations ===
+    // === Item operations (identified by index) ===
     
-    fun addItem(title: String): TodoSection {
-        val newItem = TodoItem(
-            title = title,
-            sortOrder = incompleteItems.size
-        )
-        val updatedItems = incompleteItems + newItem + completedItems
-        return copy(items = updatedItems.reindex())
-    }
-    
-    fun removeItem(itemId: TodoItemId): TodoSection {
-        val updatedItems = items.filter { it.id != itemId }
-        return copy(items = updatedItems.reindex())
-    }
-    
-    fun completeItem(itemId: TodoItemId): TodoSection {
-        val updatedItems = items.map { item ->
-            if (item.id == itemId) item.complete() else item
+    fun addItem(title: String) {
+        val newItem = TodoItem(title = title)
+        // Insert new item at the end of incomplete items (before completed items)
+        val firstCompletedIndex = _items.indexOfFirst { it.isCompleted }
+        if (firstCompletedIndex == -1) {
+            _items.add(newItem)
+        } else {
+            _items.add(firstCompletedIndex, newItem)
         }
-        val sorted = updatedItems.filter { !it.isCompleted } + 
-                     updatedItems.filter { it.isCompleted }
-        return copy(items = sorted.reindex())
     }
     
-    fun uncompleteItem(itemId: TodoItemId): TodoSection {
-        val updatedItems = items.map { item ->
-            if (item.id == itemId) item.uncomplete() else item
+    fun removeItem(index: Int) {
+        if (index in _items.indices) {
+            _items.removeAt(index)
         }
-        val sorted = updatedItems.filter { !it.isCompleted } + 
-                     updatedItems.filter { it.isCompleted }
-        return copy(items = sorted.reindex())
     }
     
-    fun renameItem(itemId: TodoItemId, newTitle: String): TodoSection {
-        val updatedItems = items.map { item ->
-            if (item.id == itemId) item.rename(newTitle) else item
+    fun completeItem(index: Int) {
+        if (index in _items.indices) {
+            val item = _items.removeAt(index)
+            val completedItem = item.complete()
+            // Move to end of list (completed items are at the end)
+            _items.add(completedItem)
         }
-        return copy(items = updatedItems)
+    }
+    
+    fun uncompleteItem(index: Int) {
+        if (index in _items.indices) {
+            val item = _items.removeAt(index)
+            val uncompletedItem = item.uncomplete()
+            // Move to end of incomplete items (before completed items)
+            val firstCompletedIndex = _items.indexOfFirst { it.isCompleted }
+            if (firstCompletedIndex == -1) {
+                _items.add(uncompletedItem)
+            } else {
+                _items.add(firstCompletedIndex, uncompletedItem)
+            }
+        }
+    }
+    
+    fun renameItem(index: Int, newTitle: String) {
+        if (index in _items.indices) {
+            _items[index] = _items[index].rename(newTitle)
+        }
     }
     
     // === Ordering operations ===
     
-    fun placeSectionRightAfter(sectionToPlace: TodoSection): TodoSection {
-        require(sectionToPlace.id != this.id) { "Cannot place section after itself" }
-        require(sectionToPlace.id != this.nextSectionId) { "Section is already right after this one" }
-        return copy(nextSectionId = sectionToPlace.id)
+    fun placeRightAfter(sectionId: TodoSectionId) {
+        require(sectionId != this.id) { "Cannot place section after itself" }
+        require(sectionId != this.nextSectionId) { "Section is already right after this one" }
+        nextSectionId = sectionId
     }
     
-    fun removeSectionAfter(): TodoSection {
-        return copy(nextSectionId = null)
+    fun removeSectionAfter() {
+        nextSectionId = null
     }
     
-    fun rename(newName: String): TodoSection {
+    fun rename(newName: String) {
         require(newName.isNotBlank()) { "Name cannot be blank" }
-        return copy(name = newName)
+        name = newName
     }
-    
-    private fun List<TodoItem>.reindex(): List<TodoItem> =
-        mapIndexed { index, item -> item.reorder(index) }
     
     companion object {
         fun dateBased(
@@ -515,8 +516,11 @@ For CUSTOM sections, the user-provided `name` is displayed directly.
 
 ### TodoItems within Section
 
-1. Incomplete items first (sorted by `sortOrder`)
-2. Completed items last (sorted by `sortOrder`)
+Items are ordered by their position in the `TodoSection.items` list:
+1. Incomplete items first
+2. Completed items last
+
+When an item is completed, it moves to the end of the list. When uncompleted, it moves to the end of incomplete items.
 
 ## Cross-Aggregate Operations
 
@@ -527,7 +531,7 @@ class MoveItemBetweenSectionsUseCase(
     private val repository: TodoSectionRepository
 ) {
     suspend operator fun invoke(
-        itemId: TodoItemId,
+        itemIndex: Int,
         fromSectionId: TodoSectionId,
         toSectionId: TodoSectionId
     ) {
@@ -536,14 +540,14 @@ class MoveItemBetweenSectionsUseCase(
         val toSection = repository.getById(toSectionId) 
             ?: throw SectionNotFoundException(toSectionId)
         
-        val item = fromSection.items.find { it.id == itemId }
-            ?: throw ItemNotFoundException(itemId)
+        val item = fromSection.items.getOrNull(itemIndex)
+            ?: throw ItemNotFoundException(itemIndex)
         
-        val updatedFrom = fromSection.removeItem(itemId)
-        val updatedTo = toSection.addItem(item.title)
+        fromSection.removeItem(itemIndex)
+        toSection.addItem(item.title)
         
-        repository.save(updatedFrom)
-        repository.save(updatedTo)
+        repository.save(fromSection)
+        repository.save(toSection)
     }
 }
 ```
@@ -569,17 +573,25 @@ class MoveSectionUseCase(
         
         if (previousSection != null) {
             // Unlink: previous now points to what sectionToMove pointed to
-            val updatedPrevious = previousSection.copy(nextSectionId = sectionToMove.nextSectionId)
-            repository.save(updatedPrevious)
+            if (sectionToMove.nextSectionId != null) {
+                previousSection.placeRightAfter(sectionToMove.nextSectionId!!)
+            } else {
+                previousSection.removeSectionAfter()
+            }
+            repository.save(previousSection)
         }
         
         // Insert: sectionToMove now points to what placeAfter pointed to
-        val updatedSectionToMove = sectionToMove.copy(nextSectionId = placeAfter.nextSectionId)
-        repository.save(updatedSectionToMove)
+        if (placeAfter.nextSectionId != null) {
+            sectionToMove.placeRightAfter(placeAfter.nextSectionId!!)
+        } else {
+            sectionToMove.removeSectionAfter()
+        }
+        repository.save(sectionToMove)
         
         // Link: placeAfter now points to sectionToMove
-        val updatedPlaceAfter = placeAfter.placeSectionRightAfter(sectionToMove)
-        repository.save(updatedPlaceAfter)
+        placeAfter.placeRightAfter(sectionToMoveId)
+        repository.save(placeAfter)
     }
 }
 ```
@@ -604,7 +616,7 @@ data class TodoSectionUiModel(
 )
 
 data class TodoItemUiModel(
-    val id: TodoItemId,
+    val index: Int,
     val title: String,
     val isCompleted: Boolean
 )

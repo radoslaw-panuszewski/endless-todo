@@ -71,20 +71,22 @@ CREATE TABLE TodoSectionEntity (
     startDate TEXT,
     endDate TEXT,
     type TEXT NOT NULL,
-    sortOrder INTEGER NOT NULL,
-    createdAt TEXT NOT NULL
+    nextSectionId TEXT,
+    createdAt TEXT NOT NULL,
+    FOREIGN KEY (nextSectionId) REFERENCES TodoSectionEntity(id) ON DELETE SET NULL
 );
 
-CREATE INDEX idx_section_sort ON TodoSectionEntity(sortOrder);
+CREATE INDEX idx_section_dates ON TodoSectionEntity(startDate, endDate);
+CREATE INDEX idx_section_next ON TodoSectionEntity(nextSectionId);
 
 -- TodoItem table (owned by TodoSection)
 CREATE TABLE TodoItemEntity (
-    id TEXT NOT NULL PRIMARY KEY,
     sectionId TEXT NOT NULL,
+    position INTEGER NOT NULL,
     title TEXT NOT NULL,
     isCompleted INTEGER NOT NULL DEFAULT 0,
-    sortOrder INTEGER NOT NULL,
     createdAt TEXT NOT NULL,
+    PRIMARY KEY (sectionId, position),
     FOREIGN KEY (sectionId) REFERENCES TodoSectionEntity(id) ON DELETE CASCADE
 );
 
@@ -92,13 +94,17 @@ CREATE INDEX idx_item_section ON TodoItemEntity(sectionId);
 
 -- Section queries
 selectAllSections:
-SELECT * FROM TodoSectionEntity ORDER BY sortOrder ASC;
+SELECT * FROM TodoSectionEntity;
 
 selectSectionById:
 SELECT * FROM TodoSectionEntity WHERE id = ?;
 
+selectHeadSection:
+SELECT * FROM TodoSectionEntity 
+WHERE id NOT IN (SELECT nextSectionId FROM TodoSectionEntity WHERE nextSectionId IS NOT NULL);
+
 upsertSection:
-INSERT OR REPLACE INTO TodoSectionEntity(id, name, startDate, endDate, type, sortOrder, createdAt)
+INSERT OR REPLACE INTO TodoSectionEntity(id, name, startDate, endDate, type, nextSectionId, createdAt)
 VALUES (?, ?, ?, ?, ?, ?, ?);
 
 deleteSectionById:
@@ -106,14 +112,20 @@ DELETE FROM TodoSectionEntity WHERE id = ?;
 
 -- Item queries (always scoped to section)
 selectItemsBySection:
-SELECT * FROM TodoItemEntity WHERE sectionId = ? ORDER BY isCompleted ASC, sortOrder ASC;
+SELECT * FROM TodoItemEntity WHERE sectionId = ? ORDER BY position ASC;
 
-upsertItem:
-INSERT OR REPLACE INTO TodoItemEntity(id, sectionId, title, isCompleted, sortOrder, createdAt)
-VALUES (?, ?, ?, ?, ?, ?);
+insertItem:
+INSERT INTO TodoItemEntity(sectionId, position, title, isCompleted, createdAt)
+VALUES (?, ?, ?, ?, ?);
 
-deleteItemById:
-DELETE FROM TodoItemEntity WHERE id = ?;
+updateItem:
+UPDATE TodoItemEntity SET title = ?, isCompleted = ? WHERE sectionId = ? AND position = ?;
+
+deleteItem:
+DELETE FROM TodoItemEntity WHERE sectionId = ? AND position = ?;
+
+deleteAllItemsBySection:
+DELETE FROM TodoItemEntity WHERE sectionId = ?;
 ```
 
 ### 3. Create Package Structure
@@ -121,11 +133,10 @@ DELETE FROM TodoItemEntity WHERE id = ?;
 ```
 composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/
 ├── domain/                              # Flat - all domain classes directly
-│   ├── TodoSection.kt                   # Aggregate Root
+│   ├── TodoSection.kt                   # Aggregate Root (mutable)
 │   ├── TodoSectionId.kt
 │   ├── TodoSectionType.kt
-│   ├── TodoItem.kt                      # Entity within aggregate
-│   ├── TodoItemId.kt
+│   ├── TodoItem.kt                      # Value Object (immutable)
 │   ├── DateRange.kt
 │   ├── DateLabelService.kt
 │   └── TodoSectionRepository.kt         # Repository interface
@@ -206,8 +217,8 @@ After modifying `.sq` files:
 
 | File | Purpose |
 |------|---------|
-| `domain/TodoSection.kt` | Aggregate root - owns TodoItems, enforces consistency |
-| `domain/TodoItem.kt` | Entity within aggregate - accessed only through section |
+| `domain/TodoSection.kt` | Aggregate root (mutable) - owns TodoItems, enforces consistency |
+| `domain/TodoItem.kt` | Value object (immutable) - accessed only through section |
 | `domain/TodoSectionType.kt` | Enum: DATE_BASED vs CUSTOM |
 | `domain/TodoSectionRepository.kt` | Repository interface for aggregate root |
 | `infrastructure/SqlDelightTodoSectionRepository.kt` | SQLDelight implementation |
@@ -224,28 +235,35 @@ After modifying `.sq` files:
 ## Aggregate Pattern Quick Reference
 
 ```kotlin
-// All item operations go through the aggregate root
+// TodoSection is mutable - operations modify in place
 val section = repository.getById(sectionId)
 
-// Add item
-val updated = section.addItem("Buy milk")
-repository.save(updated)
+// Add item (items identified by index, not ID)
+section.addItem("Buy milk")
+repository.save(section)
 
-// Complete item
-val updated = section.completeItem(itemId)
-repository.save(updated)
+// Complete item by index
+section.completeItem(index = 0)
+repository.save(section)
 
-// Create custom section after "Today"
+// Create custom section after "Today" using linked list
 val todaySection = repository.getById(todaySectionId)
 val customSection = TodoSection.custom(name = "In my free time")
-// Update linked list: customSection points to what Today pointed to
-val updatedCustom = customSection.copy(nextSectionId = todaySection.nextSectionId)
-val updatedToday = todaySection.copy(nextSectionId = customSection.id)
-repository.save(updatedCustom)
-repository.save(updatedToday)
 
-// WRONG: Never access items directly
+// Update linked list: customSection points to what Today pointed to
+if (todaySection.nextSectionId != null) {
+    customSection.placeRightAfter(todaySection.nextSectionId!!)
+} else {
+    customSection.removeSectionAfter()
+}
+todaySection.placeRightAfter(customSection.id)
+
+repository.save(customSection)
+repository.save(todaySection)
+
+// WRONG: Never access items directly or by ID
 // val item = itemRepository.getById(itemId)  // No such repository!
+// section.completeItem(itemId)               // No item IDs!
 ```
 
 ## Section Ordering Quick Reference
@@ -256,12 +274,23 @@ repository.save(updatedToday)
 
 // Display order algorithm:
 fun List<TodoSection>.toOrderedList(): List<TodoSection> {
-    val dateBased = filter { it.type == DATE_BASED }.sortedBy { it.dateRange!!.start }
-    val custom = filter { it.type == CUSTOM }
+    if (isEmpty()) return emptyList()
     
-    // Insert custom sections after their anchors
-    // based on nextSectionId chain
-    // See data-model.md for full algorithm
+    val byId = associateBy { it.id }
+    val referenced = mapNotNull { it.nextSectionId }.toSet()
+    
+    // Find head: section not referenced by any nextSectionId
+    val head = find { it.id !in referenced } ?: return this
+    
+    // Traverse linked list
+    val ordered = mutableListOf<TodoSection>()
+    var current: TodoSection? = head
+    while (current != null) {
+        ordered.add(current)
+        current = current.nextSectionId?.let { byId[it] }
+    }
+    
+    return ordered
 }
 ```
 
@@ -274,7 +303,8 @@ Before submitting code, verify:
 - [ ] Domain layer has no infrastructure imports
 - [ ] Tests use InMemoryTodoSectionRepository, not mocks
 - [ ] Tests assert on observable behavior (uiState), not internal state
-- [ ] All item operations go through TodoSection aggregate
+- [ ] All item operations go through TodoSection aggregate (by index, not ID)
+- [ ] TodoItem is immutable value object (no ID field)
 - [ ] All animations maintain 60fps (test on real device)
 - [ ] New dependencies justified in PR description
 - [ ] Custom section ordering persists correctly via nextSectionId

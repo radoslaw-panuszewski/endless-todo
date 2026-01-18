@@ -66,11 +66,10 @@ composeApp/
 │   ├── commonMain/kotlin/dev/panuszewski/endlesstodo/
 │   │   ├── App.kt                          # Entry point, existing
 │   │   ├── domain/                         # Domain layer (DDD) - flat structure
-│   │   │   ├── TodoSection.kt              # Aggregate Root - owns items
+│   │   │   ├── TodoSection.kt              # Aggregate Root (mutable)
 │   │   │   ├── TodoSectionId.kt            # Value object (inline class)
 │   │   │   ├── TodoSectionType.kt          # Enum: DATE_BASED, CUSTOM
-│   │   │   ├── TodoItem.kt                 # Entity within aggregate
-│   │   │   ├── TodoItemId.kt               # Value object (inline class)
+│   │   │   ├── TodoItem.kt                 # Value Object (immutable, no ID)
 │   │   │   ├── DateRange.kt                # Value object
 │   │   │   ├── DateLabelService.kt         # Human-friendly date formatting
 │   │   │   └── TodoSectionRepository.kt    # Repository interface for aggregate root
@@ -113,7 +112,7 @@ composeApp/
 ```
 
 **Structure Decision**: Using existing Kotlin Compose Multiplatform structure with DDD layering (flat packages):
-- **domain/**: Pure Kotlin, no framework dependencies. All domain classes in one package (models, services, repository interface).
+- **domain/**: Pure Kotlin, no framework dependencies. All domain classes in one package (models, services, repository interface). TodoSection is mutable aggregate root, TodoItem is immutable value object.
 - **application/**: Use cases orchestrating aggregate operations directly in package (no nested usecase/).
 - **infrastructure/**: Implements domain interfaces with concrete storage solutions + platform-specific haptic feedback.
 - **ui/**: Compose components, screens, and ViewModels all in one package.
@@ -125,7 +124,7 @@ composeApp/
 | Aspect | Decision | Rationale |
 |--------|----------|-----------|
 | DDD Structure | 4 layers (domain, application, infrastructure, ui) | User requested DDD principles; aligns with Constitution II (Clean Architecture) |
-| Aggregate Root | TodoSection owns TodoItems | Consistency boundary for concurrent modifications; supports future collaboration; enables custom sections |
+| Aggregate Root | TodoSection (mutable) owns TodoItems (immutable value objects) | Consistency boundary for concurrent modifications; items identified by index; supports future collaboration; enables custom sections |
 | Section Ordering | Linked list via `nextSectionId` | DATE_BASED ordered by dateRange.start; CUSTOM sections use nextSectionId for positioning relative to each other |
 | Storage Library | SQLDelight 2.2.1 | Type-safe SQL with queries; minimal footprint (2 deps); see research.md |
 | Animation Approach | Compose built-in animations | No external library needed; Constitution VI compliant |

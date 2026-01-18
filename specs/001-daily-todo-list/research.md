@@ -226,7 +226,7 @@ Three layers with clear dependency direction: UI → Application → Domain ← 
 │  │                                                        │ │
 │  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐ │ │
 │  │  │  TodoItem    │  │  TodoItem    │  │  TodoItem    │ │ │
-│  │  │  (Entity)    │  │  (Entity)    │  │  (Entity)    │ │ │
+│  │  │(Value Object)│  │(Value Object)│  │(Value Object)│ │ │
 │  │  └──────────────┘  └──────────────┘  └──────────────┘ │ │
 │  └────────────────────────────────────────────────────────┘ │
 └─────────────────────────────────────────────────────────────┘
@@ -237,11 +237,10 @@ Three layers with clear dependency direction: UI → Application → Domain ← 
 ```
 composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/
 ├── domain/                              # Flat - all domain classes directly
-│   ├── TodoSection.kt                   # Aggregate Root
+│   ├── TodoSection.kt                   # Aggregate Root (mutable)
 │   ├── TodoSectionId.kt                 # Value object (inline class)
 │   ├── TodoSectionType.kt               # Enum: DATE_BASED, CUSTOM
-│   ├── TodoItem.kt                      # Entity (within aggregate)
-│   ├── TodoItemId.kt                    # Value object (inline class)
+│   ├── TodoItem.kt                      # Value Object (immutable, no ID)
 │   ├── DateRange.kt                     # Value object
 │   ├── TodoSectionRepository.kt         # Interface (port) - sections only
 │   └── DateLabelService.kt              # Human-friendly date formatting
@@ -272,34 +271,40 @@ composeApp/src/commonMain/kotlin/dev/panuszewski/endlesstodo/
 ### Aggregate Design
 
 ```kotlin
-// TodoSection - Aggregate Root
-data class TodoSection(
+// TodoSection - Aggregate Root (mutable)
+class TodoSection(
     val id: TodoSectionId,
-    val name: String,
+    var name: String,
     val dateRange: DateRange?,        // Null for dateless custom sections
     val type: TodoSectionType,        // DATE_BASED or CUSTOM
-    val items: List<TodoItem>,        // Owned entities
-    val sortOrder: Int,
+    var nextSectionId: TodoSectionId?, // Linked list for ordering
+    items: List<TodoItem> = emptyList(),
     val createdAt: Instant
 ) {
-    // All item mutations go through the aggregate
-    fun addItem(title: String): TodoSection
-    fun removeItem(itemId: TodoItemId): TodoSection
-    fun completeItem(itemId: TodoItemId): TodoSection
-    fun uncompleteItem(itemId: TodoItemId): TodoSection
+    private val _items: MutableList<TodoItem> = items.toMutableList()
+    val items: List<TodoItem> get() = _items.toList()
+    
+    // All item mutations go through the aggregate (by index)
+    fun addItem(title: String)
+    fun removeItem(index: Int)
+    fun completeItem(index: Int)
+    fun uncompleteItem(index: Int)
+    fun renameItem(index: Int, newTitle: String)
+    
+    // Section ordering
+    fun placeRightAfter(sectionId: TodoSectionId)
+    fun removeSectionAfter()
 }
 
-// TodoItem - Entity within aggregate (no direct repository access)
+// TodoItem - Value Object (immutable, no ID)
 data class TodoItem(
-    val id: TodoItemId,
     val title: String,
-    val isCompleted: Boolean,
-    val sortOrder: Int,
+    val isCompleted: Boolean = false,
     val createdAt: Instant
 ) {
-    // Methods are internal - only callable by TodoSection
-    internal fun complete(): TodoItem
-    internal fun uncomplete(): TodoItem
+    fun complete(): TodoItem = copy(isCompleted = true)
+    fun uncomplete(): TodoItem = copy(isCompleted = false)
+    fun rename(newTitle: String): TodoItem = copy(title = newTitle)
 }
 ```
 
@@ -358,13 +363,12 @@ class AppDependencies(private val database: AppDatabase) {
    ```kotlin
    @Test
    fun `completing item marks it as completed in section`() = runTest {
-       val section = TodoSection.dateBased("Today", DateRange.singleDay(today), sortOrder = 0)
-           .addItem("Test task")
+       val section = TodoSection.dateBased("Today", DateRange.singleDay(today))
+       section.addItem("Test task")
        repository.givenSections(section)
        val viewModel = createViewModel()
        
-       val itemId = viewModel.uiState.value.sections.first().items.first().id
-       viewModel.onToggleComplete(section.id, itemId)
+       viewModel.onToggleComplete(section.id, index = 0)
        advanceUntilIdle()
        
        val item = viewModel.uiState.value.sections.first().items.first()
@@ -378,12 +382,12 @@ class AppDependencies(private val database: AppDatabase) {
 
 | Pattern | Use? | Reason |
 |---------|------|--------|
-| Aggregate Root | ✅ | `TodoSection` is consistency boundary for items |
-| Entity | ✅ | `TodoItem` has identity within aggregate |
-| Value Object | ✅ | `DateRange`, `TodoSectionId`, `TodoItemId` |
+| Aggregate Root | ✅ | `TodoSection` is consistency boundary for items (mutable) |
+| Value Object | ✅ | `TodoItem`, `DateRange`, `TodoSectionId` (immutable, no identity) |
 | Repository Interface | ✅ | For aggregate root only (TodoSectionRepository) |
 | Domain Service | ✅ | `DateLabelService` for display name generation |
 | Use Cases | ✅ | Orchestrate aggregate operations |
+| Entity | ❌ | `TodoItem` is now a Value Object (no ID, identified by index) |
 | Domain Events | ❌ | No event sourcing needed (yet) |
 | CQRS | ❌ | Single data model sufficient |
 
